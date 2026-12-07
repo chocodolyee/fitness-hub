@@ -1319,11 +1319,13 @@ html.is-large-text .hero-slide__content {
   transform-box: view-box;
   transform-origin: 140px 100px;
   animation: fh-orbit-spin 26s linear infinite;
+  will-change: transform;
 }
 .orbit-spin-rev {
   transform-box: view-box;
   transform-origin: 140px 100px;
   animation: fh-orbit-spin 34s linear infinite reverse;
+  will-change: transform;
 }
 @keyframes fh-orbit-spin {
   from { transform: rotate(0deg); }
@@ -1398,21 +1400,17 @@ html.is-large-text .hero-slide__content {
   50% { transform: scale(1.09); }
 }
 
-/* Pause offscreen looping motion to save CPU/battery */
-.motion-paused * {
-  animation-play-state: paused !important;
-}
-
-/* CAD Blueprint Subtle Calibration Scanline */
+/* CAD Blueprint Subtle Calibration Scanline (vertical sweep inside floorplan) */
 .cad-scanline {
   animation: fh-cad-scan 6.5s ease-in-out infinite;
   opacity: 0.55;
+  will-change: transform, opacity;
 }
 @keyframes fh-cad-scan {
-  0% { transform: translateX(0); opacity: 0; }
+  0% { transform: translateY(0); opacity: 0; }
   12% { opacity: 0.55; }
   88% { opacity: 0.55; }
-  100% { transform: translateX(538px); opacity: 0; }
+  100% { transform: translateY(290px); opacity: 0; }
 }
 
 /* Subtle Architectural Spotlight on Dark Focal Cards */
@@ -1741,13 +1739,23 @@ html.js-motion-ready [data-stagger].is-revealed > *:nth-child(n+5) { transition-
   border-radius: var(--radius-md);
   padding: 6px;
   overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .cad-svg {
   width: 100%;
   height: 100%;
   display: block;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+}
+.cad-svg * {
+  touch-action: none;
 }
 .cad-wall-handle-e { cursor: ew-resize; }
 .cad-wall-handle-s { cursor: ns-resize; }

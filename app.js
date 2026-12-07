@@ -1,4 +1,5 @@
 import {
+  LEAD_DISPATCH_CONFIG,
   REGIONS,
   ADDRESS_DIRECTORY,
   BUDGET_TIERS,
@@ -136,13 +137,49 @@ function printActiveModal() {
   setTimeout(cleanup, 1200);
 }
 
+// 1단계 관리자 실시간 알림 발송기 (Google Apps Script / Formspree / Webhook 자동 지원)
+async function dispatchAdminLead(leadType, payload) {
+  const envelope = {
+    leadType,
+    submittedAt: new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
+    pageUrl: window.location.href,
+    ...payload
+  };
+
+  // Always keep a local audit log for demo/testing visibility
+  const prevLog = safeStorage.get("fh_admin_lead_log", []);
+  safeStorage.set("fh_admin_lead_log", [envelope, ...prevLog].slice(0, 50));
+
+  const url = (LEAD_DISPATCH_CONFIG?.webhookUrl || "").trim();
+  if (!url) return { sent: false, mode: "demo" };
+
+  try {
+    const isAppsScript = url.includes("script.google.com");
+    await fetch(url, {
+      method: "POST",
+      mode: isAppsScript ? "no-cors" : "cors",
+      headers: { "Content-Type": isAppsScript ? "text/plain;charset=utf-8" : "application/json" },
+      body: JSON.stringify(envelope)
+    });
+    return { sent: true, mode: "live" };
+  } catch (err) {
+    console.warn("Admin lead webhook dispatch failed:", err);
+    return { sent: false, mode: "error" };
+  }
+}
+
 function openKakaoConsultModal() {
+  const kakaoUrl = (LEAD_DISPATCH_CONFIG?.kakaoOpenChatUrl || "").trim();
+  if (kakaoUrl) {
+    window.open(kakaoUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
   document.getElementById("infoModalTitle").textContent = "카카오톡 1:1 간편 문의 안내";
   document.getElementById("infoModalBody").innerHTML = `
-    <p style="color:var(--color-ink-2);line-height:1.65;">처음 창업하거나 기구 고르기 막막할 때 편하게 채팅으로 물어보세요. 실서버 오픈 시 동화스포츠 피트니스허브 공식 카카오톡 채널로 바로 연결됩니다.</p>
+    <p style="color:var(--color-ink-2);line-height:1.65;">처음 창업하거나 기구 고르기 막막할 때 편하게 채팅으로 물어보세요. 운영팀 카카오 오픈채팅/채널 연결 전에는 아래 1분 무료 비교 견적으로 바로 접수하실 수 있습니다.</p>
     <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule);">
       <div style="font-size:0.84rem;color:var(--color-muted);">빠른 상담 안내</div>
-      <div style="font-weight:800;margin-top:4px;">평일 09:00 ~ 18:00 · 점심 12:00 ~ 13:00</div>
+      <div style="font-weight:800;margin-top:4px;">${esc(LEAD_DISPATCH_CONFIG?.supportHours || "평일 09:00 ~ 18:00 · 점심 12:00 ~ 13:00")}</div>
       <div style="font-size:0.85rem;color:var(--color-ink-2);margin-top:4px;">지금 바로 비교 견적이 필요하시면 아래 1분 무료 견적을 이용하세요.</div>
     </div>
     <button type="button" class="btn btn--primary" id="floatKakaoToQuote">1분 무료 비교 견적 바로 작성하기</button>
@@ -810,19 +847,6 @@ function initBillingToggle() {
 function initMotionSystem() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!("IntersectionObserver" in window)) return;
-
-  // Pause offscreen looping SVG/CSS animations automatically
-  const loopHosts = document.querySelectorAll(".orbit-section, .easy-guide-band, #simulator");
-  const loopObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        entry.target.classList.toggle("motion-paused", !entry.isIntersecting);
-      });
-    },
-    { threshold: 0.05 }
-  );
-  loopHosts.forEach((el) => loopObserver.observe(el));
-
   if (reduced) return;
 
   // Subtle architectural pointer sheen on dark focal surfaces (fine pointers only)
@@ -856,12 +880,12 @@ function initMotionSystem() {
         }
       });
     },
-    { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    { threshold: 0.01, rootMargin: "0px 0px -10px 0px" }
   );
 
   revealTargets.forEach((el) => {
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92) {
+    if (rect.top < window.innerHeight * 0.95) {
       el.classList.add("is-revealed");
     } else {
       revealObserver.observe(el);
@@ -1433,21 +1457,21 @@ function renderCadCanvas(area, widthM, depthM) {
     handlesLayer.innerHTML = `
       <g class="cad-wall-handle-e" data-wall-resize="e">
         <title>좌우로 끌어 가로 비율 조절</title>
-        <rect x="${rx - 14}" y="${cy - 32}" width="28" height="64" fill="transparent"/>
-        <rect class="cad-wall-handle-pill" x="${rx - 8}" y="${cy - 22}" width="16" height="44" rx="8" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
-        <text x="${rx}" y="${cy + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↔</text>
+        <rect x="${rx - 20}" y="${cy - 36}" width="40" height="72" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${rx - 9}" y="${cy - 24}" width="18" height="48" rx="9" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
+        <text x="${rx}" y="${cy + 4}" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" pointer-events="none">↔</text>
       </g>
       <g class="cad-wall-handle-s" data-wall-resize="s">
         <title>위아래로 끌어 세로 비율 조절</title>
-        <rect x="${cx - 32}" y="${by - 14}" width="64" height="28" fill="transparent"/>
-        <rect class="cad-wall-handle-pill" x="${cx - 22}" y="${by - 8}" width="44" height="16" rx="8" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
-        <text x="${cx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↕</text>
+        <rect x="${cx - 36}" y="${by - 20}" width="72" height="40" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${cx - 24}" y="${by - 9}" width="48" height="18" rx="9" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
+        <text x="${cx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" pointer-events="none">↕</text>
       </g>
       <g class="cad-wall-handle-se" data-wall-resize="se">
         <title>대각선으로 끌어 매장 비율 자유 조절</title>
-        <rect x="${rx - 18}" y="${by - 18}" width="36" height="36" fill="transparent"/>
-        <rect class="cad-wall-handle-pill" x="${rx - 11}" y="${by - 11}" width="22" height="22" rx="6" fill="#C84017" stroke="#FFFFFF" stroke-width="1.8"/>
-        <text x="${rx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↘</text>
+        <rect x="${rx - 22}" y="${by - 22}" width="44" height="44" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${rx - 12}" y="${by - 12}" width="24" height="24" rx="7" fill="#C84017" stroke="#FFFFFF" stroke-width="1.8"/>
+        <text x="${rx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" pointer-events="none">↘</text>
       </g>
     `;
   }
@@ -1576,6 +1600,24 @@ function initInteractiveCadStudio() {
 
   let drag = null;
 
+  // Prevent mobile WebViews (KakaoTalk / iOS Safari) from scrolling page while dragging CAD floorplan
+  svg.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.target.closest("[data-wall-resize], [data-cad-resize], [data-cad-stamp], [data-cad-zone]")) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+  svg.addEventListener(
+    "touchmove",
+    (e) => {
+      if (drag) e.preventDefault();
+    },
+    { passive: false }
+  );
+
   svg.addEventListener("pointerdown", (e) => {
     const wallResizeEl = e.target.closest("[data-wall-resize]");
     const resizeEl = e.target.closest("[data-cad-resize]");
@@ -1584,6 +1626,7 @@ function initInteractiveCadStudio() {
     const pt = clientToSvg(e);
 
     if (wallResizeEl) {
+      e.preventDefault();
       drag = {
         mode: "resize-wall",
         edge: wallResizeEl.dataset.wallResize,
@@ -1599,6 +1642,7 @@ function initInteractiveCadStudio() {
     if (resizeEl) {
       const z = cadState.zones.find((item) => item.id === resizeEl.dataset.cadResize);
       if (!z) return;
+      e.preventDefault();
       cadState.selected = { kind: "zone", id: z.id };
       drag = { mode: "resize", item: z, startX: pt.x, startY: pt.y, origW: z.w, origH: z.h };
       svg.setPointerCapture?.(e.pointerId);
@@ -1609,6 +1653,7 @@ function initInteractiveCadStudio() {
     if (stampEl) {
       const s = cadState.stamps.find((item) => item.id === stampEl.dataset.cadStamp);
       if (!s) return;
+      e.preventDefault();
       cadState.selected = { kind: "stamp", id: s.id };
       drag = { mode: "move-stamp", item: s, startX: pt.x, startY: pt.y, origX: s.x, origY: s.y };
       svg.setPointerCapture?.(e.pointerId);
@@ -1619,6 +1664,7 @@ function initInteractiveCadStudio() {
     if (zoneEl) {
       const z = cadState.zones.find((item) => item.id === zoneEl.dataset.cadZone);
       if (!z) return;
+      e.preventDefault();
       cadState.selected = { kind: "zone", id: z.id };
       drag = { mode: "move-zone", item: z, startX: pt.x, startY: pt.y, origX: z.x, origY: z.y };
       svg.setPointerCapture?.(e.pointerId);
@@ -1634,6 +1680,7 @@ function initInteractiveCadStudio() {
 
   svg.addEventListener("pointermove", (e) => {
     if (!drag) return;
+    e.preventDefault();
     const pt = clientToSvg(e);
     const dx = pt.x - drag.startX;
     const dy = pt.y - drag.startY;
@@ -2782,9 +2829,27 @@ function submitQuoteWizard() {
     safePhone: `0507-1${380 + idx * 47}-${2201 + idx * 319}`
   }));
 
+  const detailNote = document.getElementById("qDetail")?.value.trim() || "";
+  const catNames = cats.map((cid) => CATEGORIES.find((c) => c.id === cid)?.name || cid).join(", ");
+  const hasLiveWebhook = Boolean((LEAD_DISPATCH_CONFIG?.webhookUrl || "").trim());
+
+  // 1단계 관리자 실시간 알림 전송 (구글시트 / 이메일 웹훅)
+  dispatchAdminLead("비교견적 신청", {
+    customerName: name,
+    customerPhone: phone,
+    region,
+    spaceType: space,
+    area,
+    budget,
+    categories: catNames,
+    targetPartner: target || "전체 매칭",
+    siteCondition: siteNote || "현장 조건 협의",
+    detailNote: detailNote || "-"
+  });
+
   state.inboxQuotes.unshift({
     id: `qt-${Date.now()}`,
-    createdAt: "방금 도착 · 조건 맞춤 매칭 완료",
+    createdAt: hasLiveWebhook ? "방금 운영팀 실시간 접수 · 비교 견적 매칭 완료" : "방금 도착 · 조건 맞춤 매칭 완료",
     summary: `${region} · ${area} ${space} · ${budget}${target ? ` · 지정: ${target}` : ""}`,
     siteMeta: siteNote || "현장 조건 협의",
     responses
@@ -2796,7 +2861,11 @@ function submitQuoteWizard() {
   if (fStatus) fStatus.textContent = "도면이나 빈 상가 사진을 올리면 훨씬 정확한 견적이 도착합니다.";
   updateBadges(true);
   closeAllModals();
-  showToast(`조건에 맞는 비교 견적 ${responses.length}건이 내 견적함에 도착했습니다.`);
+  showToast(
+    hasLiveWebhook
+      ? `운영팀에 실시간 접수되었으며, 조건 맞춤 비교 견적 ${responses.length}건이 견적함에 도착했습니다.`
+      : `조건에 맞는 비교 견적 ${responses.length}건이 내 견적함에 도착했습니다.`
+  );
   openInboxModal();
 }
 
@@ -3787,11 +3856,27 @@ function init() {
       ]
     });
 
+    // 1단계 관리자 실시간 입점 알림 전송
+    const hasLiveWebhook = Boolean((LEAD_DISPATCH_CONFIG?.webhookUrl || "").trim());
+    dispatchAdminLead("파트너 입점 신청", {
+      company,
+      tier: tierRaw,
+      region,
+      categories: cats.map((cid) => CATEGORIES.find((x) => x.id === cid)?.name || cid).join(", "),
+      showroom: hasShowroom ? `${srAddr || region} (${srHours || "운영시간 문의"})` : "없음",
+      logoMode: wantLogo ? "브랜드 로고 사용" : "상호명 표기",
+      description: desc
+    });
+
     document.getElementById("partnerJoinForm")?.reset();
     document.getElementById("pjShowroomFields").hidden = true;
     closeAllModals();
     renderPartners();
-    showToast(`${company} 파트너 입점이 완료되어 목록에 바로 반영되었습니다.`);
+    showToast(
+      hasLiveWebhook
+        ? `${company} 파트너 입점 신청이 운영팀에 실시간 접수되었으며 목록에 반영되었습니다.`
+        : `${company} 파트너 입점이 완료되어 목록에 바로 반영되었습니다.`
+    );
     document.getElementById("partners")?.scrollIntoView({ behavior: "smooth" });
   });
 
@@ -3912,16 +3997,38 @@ function init() {
   });
 
   document.getElementById("footerPhoneBtn")?.addEventListener("click", () => {
+    const phone = (LEAD_DISPATCH_CONFIG?.supportPhone || "").trim();
+    const hours = LEAD_DISPATCH_CONFIG?.supportHours || "평일 09:00 ~ 18:00";
     document.getElementById("infoModalTitle").textContent = "피트니스허브 전화 무료 상담 안내";
     document.getElementById("infoModalBody").innerHTML = `
       <p style="color:var(--color-ink-2);">창업 예산 설계, 파트너 입점, 관공서 S2B 납품 절차가 궁금하시면 운영 시간 내 편하게 문의해 주세요.</p>
       <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper);border:1px solid var(--color-rule);">
-        <div style="font-size:0.84rem;color:var(--color-muted);">동화스포츠 피트니스허브 운영팀</div>
-        <div class="mono" style="font-size:1.25rem;font-weight:800;margin-top:4px;">평일 09:00 ~ 18:00</div>
-        <div style="font-size:0.84rem;color:var(--color-ink-2);margin-top:4px;">부산광역시 강서구 가락대로 1397번길 197 (대표번호 연결 예정)</div>
+        <div style="font-size:0.84rem;color:var(--color-muted);">피트니스허브 운영팀</div>
+        <div class="mono" style="font-size:1.3rem;font-weight:800;margin-top:4px;color:var(--color-jet);">${esc(phone || hours)}</div>
+        <div style="font-size:0.84rem;color:var(--color-ink-2);margin-top:4px;">${phone ? esc(hours) : "대표번호 연결 준비 중 · 1분 무료 견적을 남겨주시면 빠르게 연락드립니다."}</div>
       </div>
+      ${
+        phone
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <a class="btn btn--primary" href="tel:${esc(phone.replace(/[^0-9+]/g, ""))}" style="flex:1;">지금 바로 전화 걸기</a>
+              <button type="button" class="btn btn--secondary" id="copySupportPhoneBtn">번호 복사</button>
+            </div>`
+          : `<button type="button" class="btn btn--primary" id="phoneFallbackQuoteBtn">1분 무료 비교 견적 남기기</button>`
+      }
     `;
     openModal("infoModal");
+    document.getElementById("copySupportPhoneBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(phone);
+        showToast(`상담 전화번호(${phone})를 복사했습니다.`);
+      } catch {
+        showToast(`상담 전화번호: ${phone}`);
+      }
+    });
+    document.getElementById("phoneFallbackQuoteBtn")?.addEventListener("click", () => {
+      closeAllModals();
+      openQuoteWizard();
+    });
   });
 
   document.getElementById("footerKakaoBtn")?.addEventListener("click", openKakaoConsultModal);
