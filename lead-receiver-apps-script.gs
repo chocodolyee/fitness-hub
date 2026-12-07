@@ -1,18 +1,17 @@
 /**
- * 피트니스허브 (FITNESS HUB) — 1단계 실시간 견적·입점 알림 수신기 (무료 Google Apps Script)
+ * 피트니스허브 (FITNESS HUB) — 1단계 실시간 견적·입점·간편문의 알림 수신기 (무료 Google Apps Script)
  *
- * [1분 연결 방법]
- * 1. Google 스프레드시트(sheets.google.com)에서 새 시트 생성 (예: "피트니스허브 접수 대장")
- * 2. 상단 메뉴 [확장 프로그램] -> [Apps Script] 클릭
- * 3. 기존 코드를 지우고 이 파일 전체를 붙여넣은 뒤, 아래 ADMIN_EMAIL을 본인 이메일로 수정
- * 4. 우측 상단 [배포] -> [새 배포] -> 유형: [웹 앱]
- *    - 실행 주체: 나(본인 계정)
- *    - 액세스 권한이 있는 사용자: 모든 사용자
- * 5. 발급된 웹 앱 URL(https://script.google.com/macros/s/.../exec)을
- *    data.js 파일 상단의 LEAD_DISPATCH_CONFIG.webhookUrl 에 붙여넣으면 완료!
+ * 구글 시트에 [비교견적접수], [파트너입점], [간편문의] 3개 탭으로 자동 정리되고,
+ * 새 접수가 들어올 때마다 본인 Gmail로 즉시 알림 메일이 발송됩니다.
  */
 
 const ADMIN_EMAIL = ""; // 비워두면 스크립트 소유자(본인 구글 계정) 이메일로 자동 발송됩니다.
+
+function doGet() {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, service: "fitnesshub-lead-receiver" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
 function doPost(e) {
   try {
@@ -20,13 +19,21 @@ function doPost(e) {
     const data = JSON.parse(raw);
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheetName = data.leadType === "파트너 입점 신청" ? "파트너입점" : "비교견적접수";
-    let sheet = ss.getSheetByName(sheetName);
+    const leadType = data.leadType || "비교견적 신청";
+    const sheetName =
+      leadType === "파트너 입점 신청"
+        ? "파트너입점"
+        : leadType === "1:1 간편 문의"
+          ? "간편문의"
+          : "비교견적접수";
 
+    let sheet = ss.getSheetByName(sheetName);
     if (!sheet) {
       sheet = ss.insertSheet(sheetName);
       if (sheetName === "파트너입점") {
         sheet.appendRow(["접수시각", "업체명", "등급", "지역", "취급분야", "전시장", "로고표기", "소개", "접수URL"]);
+      } else if (sheetName === "간편문의") {
+        sheet.appendRow(["접수시각", "성함/업체명", "회신연락처", "문의분류", "문의내용", "접수URL"]);
       } else {
         sheet.appendRow(["접수시각", "고객명", "연락처", "지역", "공간유형", "평수", "예산", "필요분야", "지정업체", "현장조건", "도면·상세요청", "접수URL"]);
       }
@@ -43,6 +50,15 @@ function doPost(e) {
         data.showroom || "",
         data.logoMode || "",
         data.description || "",
+        data.pageUrl || ""
+      ]);
+    } else if (sheetName === "간편문의") {
+      sheet.appendRow([
+        data.submittedAt || new Date().toLocaleString("ko-KR"),
+        data.customerName || "",
+        data.contact || "",
+        data.inquiryType || "",
+        data.message || "",
         data.pageUrl || ""
       ]);
     } else {
@@ -65,17 +81,17 @@ function doPost(e) {
     // 실시간 이메일 알림 발송
     const recipient = ADMIN_EMAIL || Session.getActiveUser().getEmail();
     if (recipient) {
-      const subject = `[피트니스허브] 새 ${data.leadType || "문의"} 도착 (${data.region || "지역미상"})`;
+      const subject = `[피트니스허브] 새 ${leadType} 도착${data.customerName ? ` (${data.customerName})` : data.company ? ` (${data.company})` : ""}`;
       const lines = Object.entries(data).map(([k, v]) => `- ${k}: ${v}`);
       MailApp.sendEmail({
         to: recipient,
         subject: subject,
-        body: `피트니스허브에 새로운 접수가 들어왔습니다.\n\n${lines.join("\n")}\n\n스프레드시트에서 바로 확인하세요: ${ss.getUrl()}`
+        body: `피트니스허브에 새로운 접수가 들어왔습니다.\n\n${lines.join("\n")}\n\n스프레드시트 바로 보기:\n${ss.getUrl()}`
       });
     }
 
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
+      .createTextOutput(JSON.stringify({ ok: true, sheet: sheetName }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService

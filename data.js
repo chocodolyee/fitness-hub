@@ -1,12 +1,10 @@
 // FITNESS HUB — Structured Domain Data (Grounded in 38-Turn Specification)
 // Note: Sample quotes, partner cards, and simulator outputs are clearly labeled as illustrative examples (예시/시뮬레이션).
 
-// 1단계 관리자 실시간 알림 및 상담 채널 설정
-// 아래 값만 채우면 고객 견적·파트너 입점 신청이 대표님 구글시트·이메일·카톡·전화로 바로 연결됩니다.
+// 1단계 관리자 실시간 알림 및 상담 채널 설정 (전화 상담 없음 · 서면 문의 & 카톡 전용)
 export const LEAD_DISPATCH_CONFIG = {
-  webhookUrl: "",          // Google Apps Script 웹앱 URL (lead-receiver-apps-script.gs 배포 후 붙여넣기)
-  kakaoOpenChatUrl: "",    // 카카오톡 오픈채팅 또는 카카오 채널 1:1 채팅 URL (예: https://open.kakao.com/o/xxxx)
-  supportPhone: "",        // 상담 대표전화 (예: 010-1234-5678 또는 1588-0000)
+  webhookUrl: "https://script.google.com/macros/s/AKfycbyBG6FRCWUnqXSxVS5nvkGMAzEqlS0PPFaD1J8Q8a2X_0gjq2VfQi030P1duyVSgbS3/exec",
+  kakaoOpenChatUrl: "",    // 카카오톡 오픈채팅 또는 카카오 채널 1:1 채팅 URL (알려주시면 바로 연결됩니다)
   supportHours: "평일 09:00 ~ 18:00 · 점심 12:00 ~ 13:00"
 };
 

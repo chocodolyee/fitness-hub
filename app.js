@@ -168,6 +168,62 @@ async function dispatchAdminLead(leadType, payload) {
   }
 }
 
+function openSimpleInquiryModal() {
+  document.getElementById("infoModalTitle").textContent = "1:1 간편 문의 남기기";
+  document.getElementById("infoModalBody").innerHTML = `
+    <p style="color:var(--color-ink-2);line-height:1.6;">전화 부담 없이 궁금한 점을 편하게 남겨주세요. 피트니스허브 운영팀이 확인 후 원하시는 연락처(카톡·문자·이메일)로 회신드립니다.</p>
+    <form id="simpleInquiryForm" style="display:grid;gap:12px;">
+      <div class="field">
+        <label for="inqName">성함 또는 업체명 *</label>
+        <input type="text" id="inqName" placeholder="예: 김대표 / 강남 PT샵 준비중" required maxlength="40">
+      </div>
+      <div class="field">
+        <label for="inqContact">회신받을 연락처 또는 이메일 *</label>
+        <input type="text" id="inqContact" placeholder="예: 010-0000-0000 또는 카톡 ID / 이메일" required maxlength="60">
+      </div>
+      <div class="field">
+        <label for="inqType">문의 분류</label>
+        <select id="inqType">
+          <option value="창업·기구 견적 문의">창업·기구 견적 문의</option>
+          <option value="파트너 입점·멤버십 문의">파트너 입점·멤버십 문의</option>
+          <option value="관공서·학교 S2B 납품 문의">관공서·학교 S2B 납품 문의</option>
+          <option value="기타 일반 문의">기타 일반 문의</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="inqMsg">문의 내용 *</label>
+        <textarea id="inqMsg" rows="4" placeholder="궁금하신 내용을 자유롭게 적어주세요. (예: 40평 PT샵 바닥재+기구 예산, 파트너 입점 절차 등)" required maxlength="800"></textarea>
+      </div>
+      <button type="submit" class="btn btn--primary" id="simpleInquirySubmitBtn">문의 남기기 (무료)</button>
+    </form>
+  `;
+  openModal("infoModal");
+  document.getElementById("simpleInquiryForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("inqName").value.trim();
+    const contact = document.getElementById("inqContact").value.trim();
+    const type = document.getElementById("inqType").value;
+    const msg = document.getElementById("inqMsg").value.trim();
+    if (!name || !contact || !msg) {
+      showToast("성함, 회신받을 연락처, 문의 내용을 모두 입력해 주세요.");
+      return;
+    }
+    const btn = document.getElementById("simpleInquirySubmitBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "접수 중...";
+    }
+    await dispatchAdminLead("1:1 간편 문의", {
+      customerName: name,
+      contact,
+      inquiryType: type,
+      message: msg
+    });
+    closeAllModals();
+    showToast("1:1 문의가 정상 접수되었습니다! 운영팀 확인 후 빠르게 회신드리겠습니다.");
+  });
+}
+
 function openKakaoConsultModal() {
   const kakaoUrl = (LEAD_DISPATCH_CONFIG?.kakaoOpenChatUrl || "").trim();
   if (kakaoUrl) {
@@ -755,8 +811,8 @@ function initFloatingConsultDock() {
     setOpen(false);
     if (act === "quote") {
       openQuoteWizard();
-    } else if (act === "phone") {
-      document.getElementById("footerPhoneBtn")?.click();
+    } else if (act === "inquiry") {
+      openSimpleInquiryModal();
     } else if (act === "kakao") {
       openKakaoConsultModal();
     }
@@ -3996,40 +4052,7 @@ function init() {
     });
   });
 
-  document.getElementById("footerPhoneBtn")?.addEventListener("click", () => {
-    const phone = (LEAD_DISPATCH_CONFIG?.supportPhone || "").trim();
-    const hours = LEAD_DISPATCH_CONFIG?.supportHours || "평일 09:00 ~ 18:00";
-    document.getElementById("infoModalTitle").textContent = "피트니스허브 전화 무료 상담 안내";
-    document.getElementById("infoModalBody").innerHTML = `
-      <p style="color:var(--color-ink-2);">창업 예산 설계, 파트너 입점, 관공서 S2B 납품 절차가 궁금하시면 운영 시간 내 편하게 문의해 주세요.</p>
-      <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper);border:1px solid var(--color-rule);">
-        <div style="font-size:0.84rem;color:var(--color-muted);">피트니스허브 운영팀</div>
-        <div class="mono" style="font-size:1.3rem;font-weight:800;margin-top:4px;color:var(--color-jet);">${esc(phone || hours)}</div>
-        <div style="font-size:0.84rem;color:var(--color-ink-2);margin-top:4px;">${phone ? esc(hours) : "대표번호 연결 준비 중 · 1분 무료 견적을 남겨주시면 빠르게 연락드립니다."}</div>
-      </div>
-      ${
-        phone
-          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-              <a class="btn btn--primary" href="tel:${esc(phone.replace(/[^0-9+]/g, ""))}" style="flex:1;">지금 바로 전화 걸기</a>
-              <button type="button" class="btn btn--secondary" id="copySupportPhoneBtn">번호 복사</button>
-            </div>`
-          : `<button type="button" class="btn btn--primary" id="phoneFallbackQuoteBtn">1분 무료 비교 견적 남기기</button>`
-      }
-    `;
-    openModal("infoModal");
-    document.getElementById("copySupportPhoneBtn")?.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(phone);
-        showToast(`상담 전화번호(${phone})를 복사했습니다.`);
-      } catch {
-        showToast(`상담 전화번호: ${phone}`);
-      }
-    });
-    document.getElementById("phoneFallbackQuoteBtn")?.addEventListener("click", () => {
-      closeAllModals();
-      openQuoteWizard();
-    });
-  });
+  document.getElementById("footerInquiryBtn")?.addEventListener("click", openSimpleInquiryModal);
 
   document.getElementById("footerKakaoBtn")?.addEventListener("click", openKakaoConsultModal);
 
