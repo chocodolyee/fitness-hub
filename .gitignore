@@ -1,0 +1,34 @@
+# Environment variables & Secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.env
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*secrets*
+*credential*
+*credentials*
+service-account*.json
+supabase-key*
+kakao-key*
+
+# Dependencies & Build outputs
+node_modules/
+.vercel/
+.next/
+dist/
+build/
+.cache/
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+.vscode/
+.idea/

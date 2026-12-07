@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>방향 C · 프리미엄 쇼룸 에디토리얼 — 피트니스허브 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<style>
+:root{--bg:#F5F2EC;--well:#ECE7DE;--dark:#1F231E;--ink:#1D201C;--ink2:#51554E;--muted:#7A7D75;--rule:#DCD6CA;--accent:#7B5C3B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"SUIT Variable","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:0 36px}
+header{height:76px;display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+.hd{width:100%;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.03em}
+.nav{display:flex;gap:32px;font-size:14.5px;font-weight:600;color:var(--ink2)}
+.nav b{color:var(--ink)}
+.hd-cta{padding:9px 18px;border:1px solid var(--dark);border-radius:4px;font-size:13.5px;font-weight:700}
+.hero{padding:44px 0 36px}
+.hero-top{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:end;margin-bottom:30px}
+h1{font-size:44px;line-height:1.18;letter-spacing:-.035em;font-weight:800}
+.sub-box{display:flex;flex-direction:column;gap:16px}
+.sub-box p{font-size:15.5px;color:var(--ink2)}
+.search-bar{display:flex;gap:8px}
+.search-in{flex:1;height:48px;background:#FBF9F5;border:1px solid var(--rule);border-radius:4px;padding:0 16px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.btn-dark{height:48px;padding:0 22px;background:var(--dark);color:#F5F2EC;border-radius:4px;font-size:14px;font-weight:700;display:grid;place-items:center}
+.gallery{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:stretch}
+.main-img{border-radius:6px;overflow:hidden;aspect-ratio:16/9.6}
+.main-img img{width:100%;height:100%;object-fit:cover;display:block}
+.dark-panel{background:var(--dark);color:#F5F2EC;border-radius:6px;padding:32px;display:flex;flex-direction:column;justify-content:space-between}
+.dark-panel h2{font-size:24px;line-height:1.3;font-weight:700;color:#F5F2EC}
+.dark-panel p{font-size:14.5px;color:#BDBEB7;margin-top:10px}
+.mini-list{list-style:none;margin-top:20px;border-top:1px solid rgba(245,242,236,.16)}
+.mini-list li{padding:12px 0;border-bottom:1px solid rgba(245,242,236,.16);display:flex;justify-content:space-between;font-size:14px}
+.mini-list span{color:#C9B496;font-weight:700}
+.cat-strip{margin-top:24px;padding-top:18px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;color:var(--ink2)}
+.cat-strip b{color:var(--ink);border-bottom:1.5px solid var(--accent);padding-bottom:3px}
+.badge-bar{position:fixed;bottom:14px;right:18px;background:var(--dark);color:#F5F2EC;padding:8px 14px;border-radius:4px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div class="brand">피트니스허브 <span style="font-weight:500;font-size:13px;color:var(--muted);margin-left:10px">서울 · 경기</span></div>
+    <nav class="nav"><b>비교 견적</b><span>중고 · 신품 장터</span><span>평수·예산 설계</span><span>공식 쇼룸 파트너</span></nav>
+    <div class="hd-cta">1분 비교 견적</div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <h1>공간의 품격을 결정하는<br>피트니스 기구·시공 비교 플랫폼</h1>
+      <div class="sub-box">
+        <p>프리미엄 PT샵·필라테스·헬스장 창업자와 검증된 브랜드 파트너가 연락처 노출 걱정 없이 투명하게 만납니다.</p>
+        <div class="search-bar">
+          <div class="search-in">필라테스 리포머, 상업용 파워랙, 바닥재 자재, 쇼룸 파트너 검색</div>
+          <div class="btn-dark">견적 시작</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <div class="main-img"><img src="../assets/interior-showroom.jpg" alt="자연 채광이 드는 필라테스 및 PT 스튜디오 전시장"></div>
+      <div class="dark-panel">
+        <div>
+          <h2>평수만 정하면 동선과<br>표준 예산을 바로 설계합니다</h2>
+          <p>인테리어 시공과 바닥재 자재 판매를 분리 매칭해 불필요한 유통 마진을 줄입니다.</p>
+          <ul class="mini-list">
+            <li>20평 필라테스 스튜디오 <span>약 1,980만 원대</span></li>
+            <li>25평 프라이빗 PT샵 <span>약 1,850만 원대</span></li>
+            <li>50평 프리미엄 헬스장 <span>약 3,920만 원대</span></li>
+          </ul>
+        </div>
+        <div style="font-size:13.5px;color:#DCD6CA;display:flex;justify-content:space-between;padding-top:16px">
+          <span>050 안심번호 · 성사 수수료 0%</span>
+          <strong style="color:#F5F2EC">평수 계산기 열기 →</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-strip">
+      <b>새 기구</b><span>중고 · 리퍼</span><span>덤벨 · 원판 · 바벨</span><span>소도구</span><span>인테리어 시공</span><span>바닥재 · 매트 판매</span><span>ACC · 부대장비</span><span>리스 · 렌탈</span><span>이전 · A/S · 매입</span>
+    </div>
+  </section>
+</main>
+<div class="badge-bar">시안 C · 프리미엄 쇼룸 에디토리얼 (29CM · 공간 매거진 톤)</div>
+</body>
+</html>

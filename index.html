@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>피트니스허브 (FITNESS HUB) — 투명한 피트니스 기구·인테리어 비교 견적 &amp; 장터</title>
+  <meta name="description" content="헬스장·PT샵·필라테스 창업자와 홈짐 입문자를 위한 공정 비교 견적 및 중고·신품 장터. 동화스포츠가 설계한 독립 피트니스 중개 플랫폼.">
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="scroll-spine" aria-hidden="true"><div class="scroll-spine__fill"></div></div>
+
+  <!-- STICKY HEADER -->
+  <header class="site-header" id="top">
+    <div class="container site-header__inner">
+      <div class="brand-group">
+        <a href="#top" class="brand-link" aria-label="피트니스허브 홈으로 이동">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+              <path d="M5 5h10M5 12h8M5 5v14M15 12h4M19 5v14"/>
+            </svg>
+          </span>
+          <span class="brand-wordmark">
+            <span class="brand-wordmark__ko">피트니스허브</span>
+            <span class="brand-wordmark__en">FITNESS HUB</span>
+          </span>
+        </a>
+
+        <button type="button" class="region-trigger" id="headerRegionBtn" aria-label="내 지역 및 주소 설정">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.2"/>
+          </svg>
+          <span id="headerRegionLabel">서울 · 경기</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <nav class="main-nav" aria-label="주요 메뉴">
+        <a href="#official-brands" class="main-nav__link">공식 브랜드관</a>
+        <a href="#simulator" class="main-nav__link">평수·예산 도면</a>
+        <a href="#partners" class="main-nav__link">활동 파트너</a>
+        <a href="#catalog" class="main-nav__link">스펙 비교</a>
+        <a href="#membership" class="main-nav__link">파트너 입점</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-pill-btn hide-mobile" id="wishlistOpenBtn" aria-label="찜목록 열기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.5s-7.5-4.8-9.3-9.2C1.2 7.7 3.7 4.5 7.2 4.5c2 0 3.7 1.1 4.8 2.7 1.1-1.6 2.8-2.7 4.8-2.7 3.5 0 6 3.2 4.5 6.8-1.8 4.4-9.3 9.2-9.3 9.2Z"/></svg>
+          <span>찜목록</span>
+          <span class="count-badge is-accent" id="wishlistCountBadge">2</span>
+        </button>
+
+        <button type="button" class="icon-pill-btn hide-mobile" id="inboxOpenBtn" aria-label="내 견적함 열기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <span>내 견적함</span>
+          <span class="count-badge" id="inboxCountBadge">1</span>
+        </button>
+
+        <button type="button" class="partner-center-btn" id="partnerCenterHeaderBtn" hidden>
+          <span>파트너 센터</span>
+          <span class="count-badge is-accent" id="partnerLeadBadge">3</span>
+        </button>
+
+        <button type="button" class="nav-text-btn hide-mobile" id="authTriggerBtn">3초 로그인/가입</button>
+        <button type="button" class="nav-text-btn hide-mobile" id="logoutBtn" hidden>로그아웃</button>
+
+        <button type="button" class="menu-drawer-btn" id="allMenuOpenBtn" aria-label="전체 메뉴 열기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         HERO: URBANBLUE GALLERY COLLAGE + MONUMENTAL WORDMARK + MOHAET DUAL DECK
+         ==================================================================== -->
+    <section class="hero" aria-label="피트니스허브 메인">
+      <div class="container">
+        <!-- Clean Uncluttered Editorial Photography Trio (Zero English HUD!) -->
+        <div class="hero-mosaic">
+          <div class="mosaic-shot">
+            <img src="assets/hero-studio.jpg" alt="자연광이 드는 현대적인 서울 상업용 트레이닝 스튜디오" width="1376" height="768">
+          </div>
+          <div class="mosaic-shot">
+            <img src="assets/equipment-detail.jpg" alt="정밀 가공된 상업용 우레탄 덤벨과 범퍼플레이트" width="1200" height="900">
+          </div>
+          <div class="mosaic-shot">
+            <img src="assets/interior-showroom.jpg" alt="자연 채광이 들어오는 필라테스 및 프라이빗 PT 쇼룸" width="1200" height="900">
+          </div>
+        </div>
+
+        <!-- Monumental GDWEB Scale Wordmark Bar -->
+        <div class="hero-mast">
+          <div class="hero-mast__brand">FITNESS HUB<span>.</span></div>
+          <p class="hero-mast__side">
+            헬스장·PT샵·필라테스 창업부터 홈짐 1대까지.<br>
+            동화스포츠가 설계한 공정 피트니스 비교 견적 플랫폼
+          </p>
+        </div>
+
+        <!-- Mohaet-style Dual High-Conversion Deck -->
+        <div class="hero-deck">
+          <div class="hero-deck__main">
+            <h1 class="hero__headline">
+              <button type="button" class="hero__region-inline" id="heroRegionBtn" aria-label="지역 변경">
+                <span id="heroRegionLabel">서울 · 경기</span>
+              </button> 기구·바닥재·시공,<br>눈으로 편하게 비교하세요
+            </h1>
+
+            <form class="hero-search" id="heroSearchForm" role="search">
+              <div class="hero-search__field">
+                <svg class="hero-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+                <label for="globalSearchInput" class="sr-only">기구, 바닥재, 인테리어, 중고 매물 검색</label>
+                <input type="text" id="globalSearchInput" class="hero-search__input" placeholder="덤벨, 범퍼플레이트, 중고 트레드밀, 25T 방진매트, 필라테스 리포머…" autocomplete="off">
+              </div>
+              <button type="submit" class="btn btn--signal" style="height:52px;padding-inline:26px;">검색</button>
+            </form>
+
+            <div class="hero-tags-row">
+              <div class="segmented segmented--dark" id="mainModeSegmented" data-active="quote" role="tablist" aria-label="서비스 모드 전환">
+                <span class="segmented__thumb" aria-hidden="true"></span>
+                <button type="button" class="segmented__btn" role="tab" aria-selected="true" data-mode="quote">비교 견적</button>
+                <button type="button" class="segmented__btn" role="tab" aria-selected="false" data-mode="market">중고 · 신품 장터 <span class="segmented__tag">소량</span></button>
+              </div>
+
+              <div class="quick-tags" id="heroQuickTags">
+                <button type="button" class="qtag-btn" data-qtag="범퍼플레이트">#범퍼플레이트</button>
+                <button type="button" class="qtag-btn" data-qtag="필라테스">#필라테스</button>
+                <button type="button" class="qtag-btn" data-qtag="고무매트">#25T방진매트</button>
+                <button type="button" class="qtag-btn" data-qtag="인테리어">#PT샵시공</button>
+                <button type="button" class="qtag-btn" data-qtag="트레드밀">#트레드밀</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-deck__action">
+            <div>
+              <h2>1분 조건 입력으로<br>최대 5곳 표준 견적 비교</h2>
+              <p>예산 5단계 · 현장 층수 · 시공/자재 분리 매칭</p>
+            </div>
+            <ul class="action-checks">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5L20 7"/></svg>상담 확정 전 연락처 비공개 · 050 안심번호</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5L20 7"/></svg>계약 성사 수수료 0% · 공정 중개 원칙</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5L20 7"/></svg>학교·관공서 S2B 및 결재용 PDF 지원</li>
+            </ul>
+            <div style="display:grid;gap:8px;">
+              <button type="button" class="btn btn--primary" id="heroQuoteBtn" style="width:100%;">1분 무료 비교 견적 시작하기</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="heroPartnerJoinBtn" style="width:100%;">파트너 무료 입점 · 3초 로그인</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SERVEQ-STYLE B2B DEEP NAVY QUICK BAR + 9 CLEAN CATEGORIES
+         ==================================================================== -->
+    <section class="b2b-quickbar" aria-label="B2B 빠른 실행 메뉴">
+      <div class="container b2b-quickbar__grid">
+        <button type="button" class="b2b-qbtn" data-qjump="simulator">
+          <strong>평수 · 예산 도면 계산기</strong>
+          <span>10초 만에 기구 수량·리스 월액 산출</span>
+        </button>
+        <button type="button" class="b2b-qbtn" data-qjump="samples">
+          <strong>예산별 표준 납품 시세표</strong>
+          <span>20평 필라테스 ~ 80평 풀세팅 예시</span>
+        </button>
+        <button type="button" class="b2b-qbtn" data-qjump="flooring">
+          <strong>시공 vs 바닥재 자재 분리</strong>
+          <span>인테리어 시공팀·자재 도매 따로 비교</span>
+        </button>
+        <button type="button" class="b2b-qbtn" data-qjump="s2b">
+          <strong>관공서 · 학교 S2B 파트너</strong>
+          <span>직인 견적서·후불 행정서류 가능 업체</span>
+        </button>
+        <button type="button" class="b2b-qbtn" data-qjump="relocate">
+          <strong>폐업 일괄 매입 · 이전 설치</strong>
+          <span>보유 수량·철거일 입력 즉시 매칭</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="categories-band" aria-label="9대 피트니스 분야 카테고리">
+      <div class="container">
+        <div class="categories-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         MODE 1: 비교 견적 WORKSPACE
+         ==================================================================== -->
+    <div id="quoteWorkspace" class="quote-panel">
+
+      <!-- SERVEQ-STYLE FULL-WIDTH OFFICIAL PARTNER BRAND SHOWCASE TABS -->
+      <section class="brand-showcase-section" id="official-brands">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2>공식 파트너 브랜드관</h2>
+              <p>카테고리별 검증된 공식 브랜드의 정품 라인업과 전시장 체험, 1:1 직영 견적을 바로 연결합니다.</p>
+            </div>
+          </div>
+
+          <div class="brand-tabs" id="officialBrandTabs" role="tablist" aria-label="공식 파트너 선택">
+            <button type="button" class="brand-tab-btn is-active" role="tab" aria-selected="true" data-btab="dh">동화스포츠 직영 공식관</button>
+            <button type="button" class="brand-tab-btn" role="tab" aria-selected="false" data-btab="if">아이언포지 코리아</button>
+            <button type="button" class="brand-tab-btn" role="tab" aria-selected="false" data-btab="vx">볼텍스 피트니스</button>
+            <button type="button" class="brand-tab-btn" role="tab" aria-selected="false" data-btab="slot">+ 공식 파트너 입점 자리</button>
+          </div>
+
+          <div class="brand-stage" id="officialBrandStage" data-theme="dh">
+            <div>
+              <h3 id="bsTitle">동화스포츠 직영 공식관</h3>
+              <p id="bsDesc">상업용 웨이트·바디포스 범퍼플레이트·우레탄 덤벨·고밀도 25T 방진 바닥재 자재 직공급. 헬스장·PT샵·크로스핏 풀세팅부터 관공서 S2B 납품까지 한 번에 지원합니다.</p>
+              <div class="brand-stage__chips" id="bsChips">
+                <span class="brand-stage__chip">부산 강서 직영 전시장 운영</span>
+                <span class="brand-stage__chip">S2B · 후불 행정서류 가능</span>
+                <span class="brand-stage__chip">바닥재 자재 단독 직배송</span>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap;">
+                <button type="button" class="btn btn--signal" id="bsPrimaryBtn">1:1 공식 직영 견적 요청</button>
+                <button type="button" class="btn btn--secondary" id="bsSecondaryBtn">전시장 방문 예약</button>
+              </div>
+            </div>
+            <div class="brand-stage__photo">
+              <img id="bsImg" src="assets/equipment-detail.jpg" alt="공식 파트너 대표 비주얼" width="1200" height="900">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- URBANBLUE-STYLE FULL-BLEED JET-BLACK GEOMETRIC ORBIT MOTION BAND -->
+      <section class="orbit-section" id="trust">
+        <div class="container">
+          <div class="orbit-header">
+            <h2>고객이 먼저 편해지고,<br>중소기업과 브랜드가 함께 크는 3가지 약속</h2>
+            <p>전화 발품과 불투명한 시세를 끝내기 위해 설계한 피트니스허브의 공정 중개 구조입니다.</p>
+          </div>
+
+          <div class="orbit-rows">
+            <!-- Row 1 -->
+            <div class="orbit-row">
+              <div class="orbit-visual" aria-hidden="true">
+                <svg class="orbit-svg" viewBox="0 0 280 200" fill="none">
+                  <g class="orbit-spin-slow">
+                    <circle cx="105" cy="100" r="64" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+                    <circle cx="140" cy="100" r="64" stroke="rgba(255,255,255,0.34)" stroke-width="1"/>
+                    <circle cx="175" cy="100" r="64" stroke="rgba(217,75,32,0.75)" stroke-width="1.2"/>
+                    <circle cx="239" cy="100" r="3.5" fill="#D94B20"/>
+                    <circle cx="76" cy="100" r="2.5" fill="#FFFFFF"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="orbit-copy">
+                <span class="orbit-copy__num">01 · CUSTOMER FIRST</span>
+                <h3>연락처 노출 걱정 없이 눈으로 비교하는 표준 견적</h3>
+                <p>처음 헬스장·PT샵을 준비하는 분도 영업 전화 폭탄 걱정 없이 비교할 수 있습니다. 1분 조건 입력만으로 최대 5곳의 견적을 한 표에서 투명하게 대조합니다.</p>
+                <ul>
+                  <li>상담을 확정한 파트너에게만 050 안심번호 연결</li>
+                  <li>설치 층수·엘리베이터·사다리차 사전 확인으로 추가금 분쟁 차단</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="orbit-row orbit-row--rev">
+              <div class="orbit-visual" aria-hidden="true">
+                <svg class="orbit-svg" viewBox="0 0 280 200" fill="none">
+                  <g class="orbit-spin-rev">
+                    <circle cx="140" cy="100" r="76" stroke="rgba(255,255,255,0.24)" stroke-width="1"/>
+                    <circle cx="116" cy="84" r="46" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+                    <circle cx="166" cy="118" r="38" stroke="rgba(217,75,32,0.78)" stroke-width="1.2"/>
+                    <circle cx="140" cy="24" r="3" fill="#FFFFFF"/>
+                    <circle cx="204" cy="118" r="3.5" fill="#D94B20"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="orbit-copy">
+                <span class="orbit-copy__num">02 · SMB BRANDING</span>
+                <h3>실력 있는 중소기업·영업자가 정당하게 노출되는 무대</h3>
+                <p>광고비 때문에 묻히던 국내 제조사, 바닥재 자재 도매상, 지역 영업자도 포트폴리오와 3분할 평점(가격·설치·A/S)으로 직접 브랜딩하고 수주합니다.</p>
+                <ul>
+                  <li>계약 성사 수수료 0% · 직거래 감시 없는 투명한 수익 모델</li>
+                  <li>10초 자동 합계 견적서 + 48시간 미열람 시 크레딧 자동 환불</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Row 3 -->
+            <div class="orbit-row">
+              <div class="orbit-visual" aria-hidden="true">
+                <svg class="orbit-svg" viewBox="0 0 280 200" fill="none">
+                  <g class="orbit-spin-slow">
+                    <circle cx="112" cy="76" r="42" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+                    <circle cx="168" cy="76" r="42" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+                    <circle cx="112" cy="124" r="42" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+                    <circle cx="168" cy="124" r="42" stroke="rgba(217,75,32,0.75)" stroke-width="1.2"/>
+                    <circle cx="140" cy="100" r="4" fill="#D94B20"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="orbit-copy">
+                <span class="orbit-copy__num">03 · BRAND AUTHORITY &amp; FAIRNESS</span>
+                <h3>공식 브랜드 권위와 동화스포츠 공정 중개 원칙</h3>
+                <p>유명 브랜드는 공식 파트너관과 오프라인 전시장 예약으로 정품 신뢰를 지키고, 운영사 동화스포츠는 타사 견적 비열람·동일 노출 알고리즘을 상시 공개합니다.</p>
+                <ul>
+                  <li>카테고리 소수 정예 공식 파트너 브랜드관 &amp; 쇼룸 예약 직결</li>
+                  <li>사업자등록증 사전 검수 · 허위 낚시 견적 2회 경고 시 퇴출</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE CAD FLOORPLAN & REVERSE-BUDGET SIMULATOR -->
+      <section class="section" id="simulator">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2>매장 평수나 예산만 움직이면 기구 수량과 도면 비율이 바로 계산됩니다</h2>
+              <p>처음 창업하는 분도 10초 만에 규모를 잡을 수 있도록 평수 계산과 예산 역산 추천을 함께 제공합니다.</p>
+            </div>
+            <div class="segmented" id="simModeSegmented" data-active="area" role="tablist" aria-label="계산기 방식 선택">
+              <span class="segmented__thumb" aria-hidden="true"></span>
+              <button type="button" class="segmented__btn" role="tab" aria-selected="true" data-sim-mode="area">평수로 계산</button>
+              <button type="button" class="segmented__btn" role="tab" aria-selected="false" data-sim-mode="budget">예산으로 역산</button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-controls">
+              <div class="sim-space-types" id="simSpaceTypes" role="group" aria-label="공간 유형 선택">
+                <button type="button" class="chip-btn is-active" data-space="gym">헬스장</button>
+                <button type="button" class="chip-btn" data-space="pt">PT샵</button>
+                <button type="button" class="chip-btn" data-space="pilates">필라테스</button>
+                <button type="button" class="chip-btn" data-space="home">홈짐</button>
+              </div>
+
+              <div class="slider-block" id="simAreaControl">
+                <div class="slider-block__top">
+                  <label for="simAreaRange" class="slider-block__label">예상 매장 평수</label>
+                  <div><span class="slider-block__value" id="simAreaVal">50평</span><span class="slider-block__sub" id="simAreaSqm">165 m²</span></div>
+                </div>
+                <input type="range" id="simAreaRange" class="fh-range" min="10" max="150" step="5" value="50">
+                <div class="slider-ticks"><span>10평</span><span>40평</span><span>80평</span><span>120평</span><span>150평</span></div>
+              </div>
+
+              <div class="slider-block" id="simBudgetControl" hidden>
+                <div class="slider-block__top">
+                  <label for="simBudgetRange" class="slider-block__label">보유 예상 예산</label>
+                  <div><span class="slider-block__value" id="simBudgetVal">3,500만 원</span><span class="slider-block__sub" id="simBudgetArea">추천 약 45평</span></div>
+                </div>
+                <input type="range" id="simBudgetRange" class="fh-range" min="500" max="15000" step="250" value="3500">
+                <div class="slider-ticks"><span>500만</span><span>3,000만</span><span>6,000만</span><span>1억</span><span>1.5억</span></div>
+              </div>
+
+              <div class="sim-metrics">
+                <div class="sim-metric"><span class="sim-metric__label">참고 예상 견적</span><span class="sim-metric__val" id="simEstBudget">약 3,850만 원</span></div>
+                <div class="sim-metric"><span class="sim-metric__label">48개월 리스 월 예상</span><span class="sim-metric__val is-accent" id="simEstLease">월 93만 원</span></div>
+                <div class="sim-metric"><span class="sim-metric__label">추천 핵심 기구</span><span class="sim-metric__val" id="simEstMachines">18대 + 프리웨이트</span></div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button type="button" class="btn btn--b2b" id="simApplyQuoteBtn">이 시뮬레이션 조건으로 1분 비교 견적 받기</button>
+                <p class="sim-note">* 참고 시뮬레이션 기준이며, 실제 금액은 기구 브랜드·현장 층수·인테리어 포함 여부에 따라 달라집니다.</p>
+              </div>
+            </div>
+
+            <div class="sim-blueprint">
+              <div class="sim-blueprint__head">
+                <span class="sim-blueprint__title" id="bpTitle">50평 헬스장 권장 동선 배치안 (시뮬레이션)</span>
+                <span class="sim-blueprint__scale" id="bpScale">SCALE 1:100 · 165 m²</span>
+              </div>
+              <div class="cad-svg-wrap">
+                <svg class="cad-svg" id="cadFloorSvg" viewBox="0 0 600 320" role="img" aria-label="권장 공간 배치 도면 시뮬레이션">
+                  <defs>
+                    <pattern id="cadGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(240,242,245,0.07)" stroke-width="1"/>
+                    </pattern>
+                  </defs>
+                  <rect x="0" y="0" width="600" height="320" fill="url(#cadGrid)"/>
+                  <rect x="28" y="28" width="544" height="252" fill="none" stroke="rgba(240,242,245,0.45)" stroke-width="1.5"/>
+                  <rect id="zone1Rect" class="cad-zone" x="36" y="36" width="180" height="236" rx="4" fill="rgba(217,75,32,0.18)" stroke="rgba(217,75,32,0.88)" stroke-width="1.4"/>
+                  <text id="zone1Label" x="48" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">프리웨이트존</text>
+                  <text id="zone1Meta" x="48" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">34% · 약 17평</text>
+                  <rect id="zone2Rect" class="cad-zone" x="224" y="36" width="200" height="148" rx="4" fill="rgba(240,242,245,0.08)" stroke="rgba(240,242,245,0.42)" stroke-width="1.2"/>
+                  <text id="zone2Label" x="236" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">웨이트 머신존</text>
+                  <text id="zone2Meta" x="236" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">36% · 약 18평</text>
+                  <rect id="zone3Rect" class="cad-zone" x="224" y="192" width="200" height="80" rx="4" fill="rgba(240,242,245,0.05)" stroke="rgba(240,242,245,0.34)" stroke-width="1.2"/>
+                  <text id="zone3Label" x="236" y="216" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">유산소존</text>
+                  <text id="zone3Meta" x="236" y="236" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">16% · 약 8평</text>
+                  <rect id="zone4Rect" class="cad-zone" x="432" y="36" width="132" height="236" rx="4" fill="rgba(13,122,88,0.16)" stroke="rgba(13,122,88,0.7)" stroke-width="1.2"/>
+                  <text id="zone4Label" x="444" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">락카 · 인포</text>
+                  <text id="zone4Meta" x="444" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">14% · 약 7평</text>
+                  <line x1="28" y1="298" x2="572" y2="298" stroke="rgba(240,242,245,0.38)" stroke-width="1"/>
+                  <text id="cadDimText" x="300" y="313" text-anchor="middle" fill="rgba(240,242,245,0.8)" font-size="11" font-family="IBM Plex Mono, monospace">WIDTH 15.2m × DEPTH 10.9m (EST. 165 m²)</text>
+                </svg>
+              </div>
+              <div class="sim-blueprint__breakdown" id="simBreakdown"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BORDERLESS EDITORIAL SAMPLE QUOTES TABLE -->
+      <section class="section section--well" id="samples">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2>예산별 표준 납품 시세표</h2>
+              <p>복잡한 카드 대신 명세서 표 형태로 한눈에 비교하고, 원하는 구성을 클릭해 내 지역 견적으로 바로 불러오세요.</p>
+            </div>
+          </div>
+          <div class="samples-sheet" id="sampleQuotesGrid"></div>
+        </div>
+      </section>
+
+      <!-- REGIONAL & NATIONAL PARTNERS -->
+      <section class="section" id="partners">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2 id="partnersSectionHeading">서울 · 경기 주변 활동 파트너와 전국 공식 파트너</h2>
+              <p>사업자등록 확인, 가격·설치·A/S 분리 평점, S2B·전시장 방문 가능 여부까지 크게 보고 비교합니다.</p>
+            </div>
+            <button type="button" class="btn btn--secondary btn--sm" id="partnersChangeRegionBtn">다른 지역으로 변경</button>
+          </div>
+
+          <div class="filter-strip">
+            <div class="filter-pills" id="partnerFilterPills">
+              <button type="button" class="chip-btn is-active" data-pfilter="all">전체 파트너</button>
+              <button type="button" class="chip-btn" data-pfilter="official">공식 파트너</button>
+              <button type="button" class="chip-btn" data-pfilter="showroom">전시장 체험 가능</button>
+              <button type="button" class="chip-btn" data-pfilter="s2b">관공서 S2B·후불</button>
+              <button type="button" class="chip-btn" data-pfilter="interior">인테리어 시공</button>
+              <button type="button" class="chip-btn" data-pfilter="flooring">바닥재·매트 판매</button>
+            </div>
+          </div>
+
+          <div class="partner-group-title"><span id="localPartnerGroupTitle">서울 · 경기 권역 활동 파트너</span><span class="partner-group-count" id="localPartnerCount">0곳</span></div>
+          <div class="partners-grid" id="localPartnersGrid"></div>
+
+          <div class="partner-group-title"><span>전국 납품 · 시공 추천 파트너 (공식 · PRO)</span><span class="partner-group-count" id="nationalPartnerCount">0곳</span></div>
+          <div class="partners-grid" id="nationalPartnersGrid"></div>
+        </div>
+      </section>
+
+      <!-- EQUIPMENT SPEC DIRECTORY -->
+      <section class="section section--well" id="catalog">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__text">
+              <h2>기구 · 바닥재 · 시공 스펙 비교 디렉토리</h2>
+              <p>최대 3개 모델을 비교함에 담아 단가, 48개월 리스 월액, 배송·설치비 조건, 규격을 나란히 대조하세요.</p>
+            </div>
+            <div class="filter-pills" id="catalogCategoryPills"></div>
+          </div>
+          <div class="catalog-grid" id="catalogGrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         MODE 2: 중고 · 신품 장터 WORKSPACE
+         ==================================================================== -->
+    <section id="marketWorkspace" class="section market-panel" hidden aria-label="중고 및 신품 직거래 장터">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2>검증된 피트니스 중고 · 신품 직거래 장터</h2>
+            <p>10만 원 이하 홈짐 입문품부터 B2B 폐업 일괄 매물까지. 운송 조건, 세금계산서 여부, 안전결제 3% 수수료를 투명하게 안내합니다.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn--secondary btn--sm" id="keywordAlertOpenBtn">키워드 알림 등록</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="mySalesOpenBtn">내 판매 관리</button>
+            <button type="button" class="btn btn--primary btn--sm" id="marketCreateOpenBtn">내 물건 · 재고 무료 등록</button>
+          </div>
+        </div>
+
+        <div class="market-toolbar">
+          <div class="filter-pills" id="marketFilterPills">
+            <button type="button" class="chip-btn is-active" data-mfilter="all">전체 매물</button>
+            <button type="button" class="chip-btn" data-mfilter="under10">10만 원 이하 입문</button>
+            <button type="button" class="chip-btn" data-mfilter="quiet">원룸 저소음</button>
+            <button type="button" class="chip-btn" data-mfilter="personal">개인 중고</button>
+            <button type="button" class="chip-btn" data-mfilter="verified">인증 업체</button>
+            <button type="button" class="chip-btn" data-mfilter="b2b">B2B 폐업 일괄</button>
+          </div>
+          <span class="mono" style="font-size:0.875rem;color:var(--color-muted);" id="marketResultCount">8건 표시 중</span>
+        </div>
+
+        <div class="market-grid" id="marketGrid"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         PARTNER MEMBERSHIP (OBSIDIAN BAND)
+         ==================================================================== -->
+    <section class="section section--obsidian" id="membership">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2>파트너 멤버십: 입점은 무료로, 수주는 체계적으로</h2>
+            <p>계약 성사 수수료 0%. 중소 제조·유통·영업자부터 공식 브랜드 본사까지 맞는 플랜으로 바로 시작하세요.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn--secondary btn--sm" id="memberPartnerDemoBtn">판매자 3초 로그인 체험</button>
+            <button type="button" class="btn btn--signal btn--sm" id="memberPartnerJoinBtn">파트너 무료 입점 신청</button>
+          </div>
+        </div>
+
+        <div class="membership-grid">
+          <article class="tier-col">
+            <div>
+              <div class="tier-col__head"><h3 class="tier-col__name">Basic</h3><span class="tier-col__note" style="color:var(--color-obsidian-muted);">입문 · 무료 입점</span></div>
+              <div class="tier-col__price">0원 <span>/ 월 (건당 크레딧)</span></div>
+              <p class="tier-col__target">개인 영업자, 초기 입점 중소기업 및 자재·시공 파트너</p>
+              <ul class="tier-col__list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>사업자 검수 후 기본 프로필 및 지역 노출</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>고객 요청 열람 후 원하는 건만 선택 발송</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>48시간 미열람 시 크레딧 100% 자동 환불</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>전시장 오픈 가능 시 방문 예약 버튼 자동 생성</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn--secondary" data-open-partner="Basic">Basic 무료 입점하기</button>
+          </article>
+
+          <article class="tier-col tier-col--recommended">
+            <div>
+              <div class="tier-col__head"><h3 class="tier-col__name">Pro</h3><span class="tier-col__note">창립 파트너 선착순 50개사 2개월 무료</span></div>
+              <div class="tier-col__price">14.9만 원 <span>/ 월 (연간 15% 할인)</span></div>
+              <p class="tier-col__target">적극적 수주와 브랜딩이 필요한 중소 제조·유통·시공사</p>
+              <ul class="tier-col__list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>월 25건 무료 견적 발송 + 지역 우선 알림</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>전국 추천 영역 노출 및 포트폴리오 무제한</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>10초 자동 합계 견적서 템플릿 &amp; 전용 홍보 링크</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>월간 인기 검색어·품목 수요 리포트 제공</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn--signal" data-open-partner="Pro">Pro 2개월 무료 체험 신청</button>
+          </article>
+
+          <article class="tier-col">
+            <div>
+              <div class="tier-col__head"><h3 class="tier-col__name">Premium</h3><span class="tier-col__note" style="color:var(--color-obsidian-muted);">카테고리 소수 정예</span></div>
+              <div class="tier-col__price">39만 원 <span>/ 월 (공식 브랜드관)</span></div>
+              <p class="tier-col__target">공식 브랜드 본사, 대형 유통사, 풀세팅 전문 기업</p>
+              <ul class="tier-col__list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>홈 상단 풀폭 공식 파트너 브랜드관 전용 노출</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>5,000만 원 이상 대형 헬스장·관공서 건 우선 배정</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>공식 파트너 정품 인증 마크 &amp; 타사 광고 제거</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>세금계산서 자동 발행 및 전담 상품 등록 지원</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn--secondary" data-open-partner="Premium">공식 파트너 입점 문의</button>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="brand-link">
+            <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M5 5h10M5 12h8M5 5v14M15 12h4M19 5v14"/></svg></span>
+            <span class="brand-wordmark"><span class="brand-wordmark__ko">피트니스허브</span><span class="brand-wordmark__en">FITNESS HUB</span></span>
+          </div>
+          <p>상업용 피트니스 기구, 프리웨이트, 바닥재 자재, 인테리어 시공, 검수 중고 거래까지 하나의 표준에서 비교하는 공정 중개 플랫폼입니다.</p>
+          <div class="footer-contact">
+            <button type="button" class="btn btn--secondary btn--sm" id="footerPhoneBtn">전화 무료 상담 안내</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="footerKakaoBtn">카카오톡 1:1 문의</button>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>고객 서비스</h4>
+          <ul>
+            <li><button type="button" data-action="open-quote">1분 맞춤 비교 견적</button></li>
+            <li><a href="#simulator">평수 · 예산 역산 계산기</a></li>
+            <li><a href="#samples">예산별 표준 시세표</a></li>
+            <li><button type="button" data-action="switch-market">중고 · 신품 직거래 장터</button></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>파트너 · 브랜드</h4>
+          <ul>
+            <li><button type="button" data-action="open-partner-join">파트너 무료 입점 신청</button></li>
+            <li><button type="button" data-action="open-auth-partner">파트너 3초 로그인</button></li>
+            <li><a href="#membership">Basic · Pro · Premium 혜택</a></li>
+            <li><button type="button" data-legal="fairness">동화스포츠 공정 중개 원칙</button></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>신뢰 · 정책</h4>
+          <ul>
+            <li><button type="button" data-legal="terms">이용약관</button></li>
+            <li><button type="button" data-legal="privacy">개인정보처리방침</button></li>
+            <li><button type="button" data-legal="safepay">안전결제 · 050 안심번호 안내</button></li>
+            <li><button type="button" data-legal="contract">표준 납품·A/S 계약 가이드</button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-legal">
+        <div class="footer-legal__links">
+          <button type="button" data-legal="terms">이용약관</button>
+          <button type="button" data-legal="privacy">개인정보처리방침</button>
+          <button type="button" data-legal="safepay">안전결제 안내</button>
+          <button type="button" data-legal="fairness">공정 중개 원칙</button>
+        </div>
+        <p>운영사: 동화스포츠 (피트니스허브 독립 플랫폼 사업부) · 전시장 주소: 부산광역시 강서구 가락대로 1397번길 197 · 통신판매중개업 신고 준비/진행</p>
+        <p>피트니스허브는 통신판매중개자이며 통신판매의 당사자가 아닙니다. 상품, 견적, 시공 및 거래에 관한 의무와 책임은 각 파트너 및 판매자에게 있습니다.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating 3-Model Compare Tray -->
+  <div class="compare-tray" id="compareTray" role="region" aria-label="기구 스펙 비교함">
+    <div class="compare-tray__items" id="compareTrayItems"></div>
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <button type="button" class="btn btn--ghost btn--sm" style="color:var(--color-obsidian-muted);" id="compareClearBtn">비우기</button>
+      <button type="button" class="btn btn--signal btn--sm" id="compareOpenModalBtn">스펙 나란히 비교</button>
+    </div>
+  </div>
+
+  <!-- Mobile Fixed Thumb Bar -->
+  <div class="mobile-thumb-bar" id="mobileThumbBar" aria-label="모바일 빠른 실행 바">
+    <button type="button" class="btn btn--secondary btn--sm" id="mobileRegionBtn">지역</button>
+    <button type="button" class="btn btn--secondary btn--sm" id="mobileInboxBtn">견적함</button>
+    <button type="button" class="btn btn--primary btn--sm" id="mobilePrimaryBtn">1분 무료 견적 받기</button>
+  </div>
+
+  <!-- MODALS & DRAWERS (100% Preserved Functional Suite) -->
+  <div class="modal-backdrop" id="regionModal" role="dialog" aria-modal="true" aria-labelledby="regionModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header"><h3 id="regionModalTitle">주소 및 활동 권역 관리</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <div class="modal-body">
+        <div class="field"><label for="addressSearchInput">도로명, 지번 또는 건물명으로 검색</label><input type="text" id="addressSearchInput" placeholder="예: 가락대로 1397번길 197, 테헤란로, 해운대, 동화스포츠, 판교…"></div>
+        <button type="button" class="btn btn--secondary" id="geoLocateBtn" style="width:100%;">현재 위치로 설정하기</button>
+        <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule);">
+          <div style="font-size:0.8125rem;font-weight:700;color:var(--color-accent);">현재 설정된 지역</div>
+          <div style="font-weight:800;margin-top:4px;" id="currentAddressText">서울 · 경기 (비회원 기본 권역)</div>
+        </div>
+        <div id="addressResultsList" style="display:grid;gap:8px;"></div>
+        <div><div style="font-size:0.875rem;font-weight:700;margin-bottom:8px;">전국 권역 바로 선택</div><div class="filter-pills" id="regionQuickPills"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="quoteModal" role="dialog" aria-modal="true" aria-labelledby="quoteModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div><h3 id="quoteModalTitle">1분 맞춤 비교 견적 요청</h3><div style="font-size:0.8125rem;color:var(--color-muted);margin-top:2px;">작성 내용은 자동 임시 저장됩니다 · 선착순 최대 5곳 매칭</div></div>
+        <button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button>
+      </div>
+      <form id="quoteWizardForm" class="modal-body" novalidate>
+        <div class="wizard-steps" id="quoteStepBar"><div class="wizard-step is-current"></div><div class="wizard-step"></div><div class="wizard-step"></div><div class="wizard-step"></div></div>
+        <div data-qstep="1" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field"><label>필요한 분야를 선택하세요 (복수 선택 가능)</label><div class="check-grid" id="quoteCategoryChecks"></div></div>
+          <div class="form-grid">
+            <div class="field"><label for="qRegion">설치 / 시공 권역</label><select id="qRegion"></select></div>
+            <div class="field"><label for="qSpaceType">공간 유형</label><select id="qSpaceType"><option value="상업용 헬스장">상업용 헬스장</option><option value="PT샵 · 개인 스튜디오">PT샵 · 개인 스튜디오</option><option value="필라테스 · 요가">필라테스 · 요가</option><option value="기업 · 관공서 · 아파트 커뮤니티">기업 · 관공서 · 아파트 커뮤니티</option><option value="개인 홈짐">개인 홈짐</option></select></div>
+          </div>
+          <div id="relocateBranchBox" hidden style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule-strong);display:grid;gap:12px;">
+            <div style="font-size:0.875rem;font-weight:800;color:var(--color-accent);">이전 · 철거 · 폐업 일괄 매입 전용 입력란</div>
+            <div class="form-grid">
+              <div class="field"><label for="qRelocCount">보유 기구 대략 수량</label><input type="text" id="qRelocCount" placeholder="예: 웨이트 12대, 트레드밀 4대"></div>
+              <div class="field"><label for="qRelocDate">희망 철거 / 이전일</label><input type="date" id="qRelocDate"></div>
+              <div class="field field--full"><label for="qRelocAsk">희망 매각가 (폐업 매입 시)</label><input type="text" id="qRelocAsk" placeholder="예: 일괄 1,200만 원 희망 (협의 가능)"></div>
+            </div>
+          </div>
+        </div>
+        <div data-qstep="2" hidden style="display:flex;flex-direction:column;gap:14px;">
+          <div class="form-grid">
+            <div class="field"><label for="qBudget">예상 예산 구간</label><select id="qBudget"></select></div>
+            <div class="field"><label for="qArea">예상 평수 / 규모</label><input type="text" id="qArea" placeholder="예: 50평 (또는 덤벨 1세트)"></div>
+            <div class="field field--full"><label for="qTargetPartner">지정 파트너 (선택)</label><input type="text" id="qTargetPartner" placeholder="비워두면 지역·조건 맞춤 파트너 최대 5곳에 자동 발송됩니다"></div>
+          </div>
+        </div>
+        <div data-qstep="3" hidden style="display:flex;flex-direction:column;gap:14px;">
+          <div class="form-grid">
+            <div class="field"><label for="qFloor">설치 층수</label><input type="text" id="qFloor" placeholder="예: 지상 3층 / 지하 1층"></div>
+            <div class="field"><label for="qElevator">엘리베이터 · 사다리차 조건</label><select id="qElevator"><option value="화물 엘리베이터 있음">화물 엘리베이터 있음</option><option value="일반 승강기 (협소 가능)">일반 승강기 (협소 가능)</option><option value="엘리베이터 없음 (사다리차/계단 필요)">엘리베이터 없음 (사다리차/계단 필요)</option><option value="1층 진입 가능">1층 직접 진입 가능</option></select></div>
+            <div class="field field--full"><label>추가 요청 옵션</label><div class="check-grid"><label class="check-box"><input type="checkbox" name="qOpt" value="직인·S2B">직인·S2B 서류</label><label class="check-box"><input type="checkbox" name="qOpt" value="3D 배치도">3D 배치도 희망</label><label class="check-box"><input type="checkbox" name="qOpt" value="연간 정기 A/S">연간 정기 A/S</label></div></div>
+            <div class="field field--full"><label for="qSiteFile">현장 사진 · 평면도 첨부 (선택)</label><input type="file" id="qSiteFile" accept="image/*,.pdf" multiple><span class="field-helper" id="qSiteFileStatus">도면이나 빈 상가 사진을 올리면 훨씬 정확한 견적이 도착합니다.</span></div>
+          </div>
+        </div>
+        <div data-qstep="4" hidden style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field"><label for="qDetail">상세 요청 사항</label><textarea id="qDetail" placeholder="원하시는 기구 구성, 오픈 예정일, 프레임 컬러, 바닥재 자재 단독 구매 여부 등을 자유롭게 적어주세요."></textarea></div>
+          <div class="form-grid">
+            <div class="field"><label for="qName">담당자 성함 (또는 닉네임)</label><input type="text" id="qName" placeholder="홍길동" required></div>
+            <div class="field"><label for="qPhone">알림톡 수신 번호</label><input type="tel" id="qPhone" placeholder="010-0000-0000" required></div>
+          </div>
+          <label class="check-box" style="background:#fff;"><input type="checkbox" id="qConsent" required><span>[필수] 견적 매칭 및 알림톡 발송을 위한 개인정보 수집·제공에 동의합니다.</span></label>
+          <div class="shield-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span>내 번호는 내가 선택한 파트너에게만 공개 · 050 안심번호로 무차별 영업 전화 차단</span></div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary btn--sm" id="quotePrevBtn" hidden>이전 단계</button>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button type="button" class="btn btn--primary btn--sm" id="quoteNextBtn">다음 단계 (1/4)</button>
+          <button type="button" class="btn btn--signal btn--sm" id="quoteSubmitBtn" hidden>무료 비교 견적 받기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="inboxModal" role="dialog" aria-modal="true" aria-labelledby="inboxModalTitle">
+    <div class="modal-panel modal-panel--wide">
+      <div class="modal-header"><h3 id="inboxModalTitle">내 견적함 — 도착한 비교 견적서</h3><div style="display:flex;gap:8px;"><button type="button" class="btn btn--secondary btn--sm" id="inboxPrintPdfBtn">결재용 PDF / 인쇄</button><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div></div>
+      <div class="modal-body" id="inboxModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="modal-panel modal-panel--wide">
+      <div class="modal-header"><h3 id="compareModalTitle">기구 · 자재 스펙 나란히 비교</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <div class="modal-body" id="compareModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="sampleDetailModal" role="dialog" aria-modal="true" aria-labelledby="sampleDetailTitle">
+    <div class="modal-panel">
+      <div class="modal-header"><h3 id="sampleDetailTitle">표준 납품 예시 견적서</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <div class="modal-body" id="sampleDetailBody"></div>
+      <div class="modal-footer"><button type="button" class="btn btn--secondary btn--sm" id="samplePrintBtn">PDF 인쇄</button><button type="button" class="btn btn--primary btn--sm" id="sampleApplyBtn">이 구성으로 내 지역 비교 견적 받기</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header"><h3 id="authModalTitle">3초 간편 로그인 / 가입</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <div class="modal-body">
+        <div class="segmented" id="authRoleSegmented" data-active="customer" role="tablist" style="width:100%;"><span class="segmented__thumb"></span><button type="button" class="segmented__btn" role="tab" aria-selected="true" data-auth-role="customer">일반 고객</button><button type="button" class="segmented__btn" role="tab" aria-selected="false" data-auth-role="partner">파트너 (판매자)</button></div>
+        <p id="authRoleDesc" style="font-size:0.9rem;color:var(--color-ink-2);">가입한 지역을 기준으로 주변 파트너와 장터 매물을 바로 매칭해 드립니다.</p>
+        <div class="field"><label for="authRegionSelect">기본 활동 지역</label><select id="authRegionSelect"></select></div>
+        <button type="button" class="btn btn--primary" id="kakaoLoginBtn" style="width:100%;">카카오로 3초 시작하기</button>
+        <button type="button" class="btn btn--secondary" id="googleLoginBtn" style="width:100%;">구글로 3초 시작하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="partnerJoinModal" role="dialog" aria-modal="true" aria-labelledby="partnerJoinTitle">
+    <div class="modal-panel">
+      <div class="modal-header"><h3 id="partnerJoinTitle">파트너 무료 입점 신청</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <form id="partnerJoinForm" class="modal-body" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="pjCompany">업체명 (브랜드명)</label><input type="text" id="pjCompany" placeholder="예: OO피트니스코리아" required></div>
+          <div class="field"><label for="pjTier">희망 멤버십 등급</label><select id="pjTier"><option value="Basic">Basic (무료 입점)</option><option value="Pro" selected>Pro (창립 파트너 2개월 무료 체험)</option><option value="Premium">Premium (공식 파트너 브랜드관)</option></select></div>
+          <div class="field"><label for="pjBizNo">사업자등록번호 (국세청 진위 확인)</label><div style="display:flex;gap:8px;"><input type="text" id="pjBizNo" placeholder="000-00-00000" required><button type="button" class="btn btn--secondary btn--sm" id="verifyBizBtn">조회</button></div><span class="field-helper" id="bizVerifyResult"></span></div>
+          <div class="field"><label for="pjRegion">주 활동 권역</label><select id="pjRegion"></select></div>
+        </div>
+        <div class="field"><label>취급 분야 (인테리어 시공 / 바닥재·매트 판매 분리 선택)</label><div class="check-grid" id="partnerJoinCatChecks"></div></div>
+        <label class="check-box" style="background:#fff;"><input type="checkbox" id="pjShowroomCheck"><span>오프라인 전시장(쇼룸) 방문 체험 가능</span></label>
+        <div id="pjShowroomFields" hidden class="form-grid" style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule);">
+          <div class="field"><label for="pjShowroomAddr">전시장 위치 (주소)</label><input type="text" id="pjShowroomAddr" placeholder="예: 부산 강서구 가락대로 1397번길 197"></div>
+          <div class="field"><label for="pjShowroomHours">전시장 운영시간</label><input type="text" id="pjShowroomHours" placeholder="예: 평일 09:00~18:00 (토요일 예약제)"></div>
+        </div>
+        <div class="field"><label for="pjDesc">업체 강점 및 취급 품목 한 줄 소개</label><textarea id="pjDesc" placeholder="예: 상업용 랙·범퍼플레이트 직수입 및 25T 방진매트 자재 전국 화물 납품"></textarea></div>
+      </form>
+      <div class="modal-footer"><span style="font-size:0.8125rem;color:var(--color-muted);">등록 즉시 지역 파트너 목록에 반영됩니다.</span><button type="button" class="btn btn--primary btn--sm" id="partnerJoinSubmitBtn">파트너 입점 등록</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="partnerCenterModal" role="dialog" aria-modal="true" aria-labelledby="partnerCenterTitle">
+    <div class="modal-panel modal-panel--wide">
+      <div class="modal-header"><div><h3 id="partnerCenterTitle">파트너 센터 — 동화스포츠 직영 공식관</h3><div style="font-size:0.8125rem;color:var(--color-muted);">3초 로그인 · 10초 자동 합계 견적 발송 · 48시간 미열람 시 크레딧 자동 환불</div></div><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <div class="modal-body" id="partnerCenterBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="marketDetailModal" role="dialog" aria-modal="true" aria-labelledby="marketDetailTitle">
+    <div class="modal-panel"><div class="modal-header"><h3 id="marketDetailTitle">장터 매물 상세</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div><div class="modal-body" id="marketDetailBody"></div></div>
+  </div>
+
+  <div class="modal-backdrop" id="marketCreateModal" role="dialog" aria-modal="true" aria-labelledby="marketCreateTitle">
+    <div class="modal-panel">
+      <div class="modal-header"><h3 id="marketCreateTitle">내 물건 · 재고 무료 등록</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div>
+      <form id="marketCreateForm" class="modal-body" novalidate>
+        <div class="field"><label for="mcTitle">상품명 (입력 시 참고 중고 시세 자동 안내)</label><input type="text" id="mcTitle" placeholder="예: 우레탄 덤벨 2~20kg 세트, 상업용 트레드밀" required><span class="field-helper" id="mcPriceGuide" style="color:var(--color-accent);font-weight:700;"></span></div>
+        <div class="form-grid">
+          <div class="field"><label for="mcPrice">판매 희망가 (원)</label><input type="number" id="mcPrice" placeholder="350000" required></div>
+          <div class="field"><label for="mcRegion">거래 지역</label><select id="mcRegion"></select></div>
+          <div class="field"><label for="mcTransport">운송 · 거래 조건</label><select id="mcTransport"><option value="택배 가능">택배 가능</option><option value="승용차 직거래">승용차 직거래</option><option value="1톤 용달 필요">1톤 용달 필요</option><option value="직접 분해 / 이전팀 연계">직접 분해 / 이전팀 연계</option></select></div>
+          <div class="field"><label for="mcYear">제조 연식 · 구매 시기</label><input type="text" id="mcYear" placeholder="예: 2024년 구매 · 6개월 사용"></div>
+        </div>
+        <div class="check-grid"><label class="check-box"><input type="checkbox" id="mcTax">세금계산서 가능</label><label class="check-box"><input type="checkbox" id="mcSafe" checked>안전결제 지원</label><label class="check-box"><input type="checkbox" id="mcBulk">일괄 구매 할인</label></div>
+        <div class="field"><label for="mcPhotos">실물 사진 첨부 (최대 5장 미리보기)</label><input type="file" id="mcPhotos" accept="image/*" multiple><div id="mcPhotoPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"></div></div>
+        <div class="field"><label for="mcDesc">상세 상태 설명</label><textarea id="mcDesc" placeholder="부품 교체 여부, 스크래치, 거래 가능 시간 등을 적어주세요."></textarea></div>
+      </form>
+      <div class="modal-footer"><button type="button" class="btn btn--secondary btn--sm" data-close-modal>취소</button><button type="button" class="btn btn--primary btn--sm" id="marketCreateSubmitBtn">장터에 무료 등록하기</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="mySalesModal" role="dialog" aria-modal="true" aria-labelledby="mySalesTitle">
+    <div class="modal-panel modal-panel--wide"><div class="modal-header"><h3 id="mySalesTitle">내 판매 관리 (끌올 · 가격 -10% · 직접 수정 · 상태 전환)</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div><div class="modal-body" id="mySalesBody"></div></div>
+  </div>
+
+  <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-panel" style="max-width:560px;"><div class="modal-header"><h3 id="infoModalTitle">안내</h3><button type="button" class="modal-close" data-close-modal aria-label="닫기">✕</button></div><div class="modal-body" id="infoModalBody"></div></div>
+  </div>
+
+  <div class="drawer-backdrop" id="rightDrawer" aria-hidden="true">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="modal-header"><h3 id="drawerTitle">전체 메뉴</h3><button type="button" class="modal-close" id="drawerCloseBtn" aria-label="닫기">✕</button></div>
+      <div class="modal-body" id="drawerBody" style="flex:1;"></div>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

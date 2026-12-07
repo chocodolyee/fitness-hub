@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>방향 B · 인더스트리얼 스펙 시트 — 피트니스허브 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root{--bg:#F1F2F4;--sheet:#FAFAFB;--ink:#131518;--ink2:#424750;--muted:#6C727E;--rule:#CFD4DC;--rule2:#131518;--accent:#C8461F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"SUIT Variable","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1380px;margin:0 auto;padding:0 28px}
+header{border-bottom:2px solid var(--rule2);background:var(--bg)}
+.hd{height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:12px}
+.brand span{font-size:13px;font-weight:600;color:var(--ink2);padding-left:12px;border-left:1px solid var(--rule)}
+.nav{display:flex;gap:24px;font-size:14px;font-weight:700}
+.nav a{color:var(--ink2);text-decoration:none}
+.nav a.on{color:var(--ink);border-bottom:2px solid var(--accent);padding-bottom:2px}
+.hero{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--rule2)}
+.hero-l{padding:36px 36px 32px 0;border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+h1{font-size:40px;line-height:1.16;letter-spacing:-.035em;font-weight:800}
+.lead{font-size:16px;color:var(--ink2);max-width:44ch}
+.search-row{display:grid;grid-template-columns:1fr auto;gap:0;border:1.5px solid var(--rule2);background:var(--sheet)}
+.search-in{height:48px;padding:0 16px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.search-btn{height:48px;padding:0 22px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.cat-table{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule2)}
+.cat-cell{padding:11px 10px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;background:var(--sheet)}
+.cat-cell:nth-child(3n){border-right:0}
+.cat-cell span{color:var(--muted);font-size:12px}
+.cat-cell.on{background:var(--ink);color:#fff}
+.cat-cell.on span{color:var(--accent)}
+.hero-r{padding:28px 0 28px 36px;display:flex;flex-direction:column;gap:16px}
+.photo-box{border:1px solid var(--rule2);overflow:hidden;aspect-ratio:16/10;background:#111}
+.photo-box img{width:100%;height:100%;object-fit:cover;display:block}
+.spec-bar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule);background:var(--sheet)}
+.spec-k{padding:12px 14px;border-right:1px solid var(--rule)}
+.spec-k:last-child{border-right:0}
+.spec-k div{font-size:12px;color:var(--muted)}
+.spec-k strong{display:block;font-size:16px;margin-top:2px;font-weight:800}
+.bottom{display:grid;grid-template-columns:280px 1fr;padding:24px 0;gap:32px;align-items:start}
+.bottom h2{font-size:21px;font-weight:800;line-height:1.25}
+.bottom p{font-size:14px;color:var(--ink2);margin-top:8px}
+.sheet-tbl{width:100%;border-collapse:collapse;background:var(--sheet);border-top:2px solid var(--rule2)}
+.sheet-tbl th,.sheet-tbl td{padding:11px 14px;border-bottom:1px solid var(--rule);text-align:left;font-size:14px}
+.sheet-tbl th{font-size:12.5px;color:var(--muted);font-weight:700;background:var(--bg)}
+.badge-bar{position:fixed;bottom:14px;right:18px;background:var(--ink);color:#fff;padding:8px 14px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div class="brand">피트니스허브<span>서울 · 경기 권역</span></div>
+    <nav class="nav"><a class="on" href="#">비교 견적</a><a href="#">중고 · 신품 장터</a><a href="#">평수·예산 도면</a><a href="#">파트너 입점</a></nav>
+    <div style="font-size:13.5px;font-weight:700;display:flex;gap:16px"><span>내 견적함 (1)</span><span>찜 (2)</span><span>로그인</span></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-l">
+      <div>
+        <h1>기구 스펙부터 시공 견적까지<br>한 장의 명세서로 비교합니다</h1>
+        <p class="lead" style="margin-top:12px">헬스장·관공서 S2B·PT샵 창업자용 공정 중개 플랫폼. 상담 확정 전 연락처 비공개, 계약 성사 수수료 0%.</p>
+      </div>
+      <div class="search-row">
+        <div class="search-in">모델명, 덤벨·범퍼플레이트, 바닥재 자재, 인테리어 시공 검색</div>
+        <div class="search-btn">1분 비교 견적</div>
+      </div>
+      <div class="cat-table">
+        <div class="cat-cell on">새 기구 <span class="mono">01</span></div>
+        <div class="cat-cell">중고·리퍼 <span class="mono">02</span></div>
+        <div class="cat-cell">덤벨·원판 <span class="mono">03</span></div>
+        <div class="cat-cell">소도구 <span class="mono">04</span></div>
+        <div class="cat-cell">인테리어 시공 <span class="mono">05</span></div>
+        <div class="cat-cell">바닥재 판매 <span class="mono">06</span></div>
+        <div class="cat-cell">ACC·락카 <span class="mono">07</span></div>
+        <div class="cat-cell">리스·렌탈 <span class="mono">08</span></div>
+        <div class="cat-cell">이전·매입 <span class="mono">09</span></div>
+      </div>
+    </div>
+    <div class="hero-r">
+      <div class="photo-box"><img src="../assets/equipment-detail.jpg" alt="상업용 우레탄 덤벨과 범퍼플레이트"></div>
+      <div class="spec-bar">
+        <div class="spec-k"><div>예산 구간</div><strong>5단계 세분화</strong></div>
+        <div class="spec-k"><div>중개 수수료</div><strong class="mono">0%</strong></div>
+        <div class="spec-k"><div>연락처 보호</div><strong>050 안심번호</strong></div>
+        <div class="spec-k"><div>시공 · 자재</div><strong>분리 매칭</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div>
+      <h2>표준 납품 견적 기준표</h2>
+      <p>평수·업종별 실제 납품 기준 구성을 대조하고 바로 내 지역 견적으로 불러옵니다.</p>
+    </div>
+    <table class="sheet-tbl">
+      <thead><tr><th>규모 / 업종</th><th>핵심 포함 내역</th><th>참고 예산</th><th>48개월 리스</th></tr></thead>
+      <tbody>
+        <tr><td><strong>25평 PT샵</strong></td><td>스미스랙·케이블 2대 + 프리웨이트 + 25T 고무매트</td><td class="mono"><strong>1,850만 원대</strong></td><td class="mono">월 45만 원~</td></tr>
+        <tr><td><strong>50평 헬스장</strong></td><td>웨이트 10종 + 파워랙 2대 + 유산소 6대 + 키오스크</td><td class="mono"><strong>3,920만 원대</strong></td><td class="mono">월 95만 원~</td></tr>
+        <tr><td><strong>80평 풀세팅</strong></td><td>머신 18종 + 리프팅 플랫폼 + 유산소 10대 + 전자락카</td><td class="mono"><strong>6,580만 원대</strong></td><td class="mono">월 159만 원~</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<div class="badge-bar">시안 B · 인더스트리얼 스펙 시트 (Magazine B · 다나와 프로 톤)</div>
+</body>
+</html>
