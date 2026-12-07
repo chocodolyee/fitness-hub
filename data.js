@@ -4,7 +4,7 @@
 // 1단계 관리자 실시간 알림 및 상담 채널 설정 (전화 상담 없음 · 서면 문의 & 카톡 전용)
 export const LEAD_DISPATCH_CONFIG = {
   webhookUrl: "https://script.google.com/macros/s/AKfycbyBG6FRCWUnqXSxVS5nvkGMAzEqlS0PPFaD1J8Q8a2X_0gjq2VfQi030P1duyVSgbS3/exec",
-  kakaoOpenChatUrl: "",    // 카카오톡 오픈채팅 또는 카카오 채널 1:1 채팅 URL (알려주시면 바로 연결됩니다)
+  kakaoOpenChatUrl: "https://open.kakao.com/o/gS1Kzm0i",
   supportHours: "평일 09:00 ~ 18:00 · 점심 12:00 ~ 13:00"
 };
 
