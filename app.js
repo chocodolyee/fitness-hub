@@ -258,6 +258,28 @@ function closeDrawer(restoreFocus = true) {
 // ==========================================================================
 // PREMIUM BRAND ROLLING BANNER + UNIVERSAL ACCESSIBILITY + MOTION SYSTEM
 // ==========================================================================
+function renderPartnerIdentityHtml(p, context = "card") {
+  if (!p) return "";
+  const canLogo = p.tier !== "basic";
+  const useLogo = canLogo && p.logoMode === "logo" && (p.logoImg || p.logoSvg);
+  const logoInner = p.logoImg
+    ? `<img src="${safeImgSrc(p.logoImg)}" alt="${esc(p.name)} 로고">`
+    : (p.logoSvg || "");
+
+  if (context === "quote") {
+    if (useLogo) {
+      return `<div class="quote-partner-logo" title="${esc(p.name)}">${logoInner}</div><div style="font-size:0.78rem;color:var(--color-muted);">${esc(p.name)} · ${esc(p.tierLabel)}</div>`;
+    }
+    return `<strong>${esc(p.name)}</strong><div style="font-size:0.78rem;color:var(--color-muted);margin-top:2px;">${esc(p.tierLabel)}</div>`;
+  }
+
+  if (useLogo) {
+    return `<div class="partner-brand-logo" title="${esc(p.name)}">${logoInner}<span class="sr-only">${esc(p.name)}</span></div>`;
+  }
+  const mono = esc(p.monogram || p.name.replace(/\s+/g, "").slice(0, 2));
+  return `<div class="partner-identity"><span class="partner-monogram" aria-hidden="true">${mono}</span><h3 class="partner-card__name">${esc(p.name)}</h3></div>`;
+}
+
 function openPartnerShowroomModal(partnerId) {
   const partner = state.partners.find((p) => p.id === partnerId);
   if (!partner) return;
@@ -972,6 +994,19 @@ function renderOfficialStrip() {
     void stage.offsetWidth;
     stage.classList.add("is-switching");
     document.getElementById("bsTitle").textContent = data.title;
+    const bsLogo = document.getElementById("bsLogo");
+    if (bsLogo) {
+      const pObj = data.partnerId ? state.partners.find((p) => p.id === data.partnerId) : null;
+      if (pObj && pObj.logoMode === "logo" && (pObj.logoImg || pObj.logoSvg)) {
+        bsLogo.hidden = false;
+        bsLogo.innerHTML = pObj.logoImg
+          ? `<img src="${safeImgSrc(pObj.logoImg)}" alt="${esc(pObj.name)} 공식 로고">`
+          : pObj.logoSvg;
+      } else {
+        bsLogo.hidden = true;
+        bsLogo.innerHTML = "";
+      }
+    }
     document.getElementById("bsDesc").textContent = data.desc;
     document.getElementById("bsChips").innerHTML = data.chips.map((c) => `<span class="brand-stage__chip">${c}</span>`).join("");
     document.getElementById("bsImg").src = data.img;
@@ -1067,16 +1102,44 @@ const CAD_ZONE_STYLES = [
   { fill: "rgba(13, 122, 88, 0.22)", stroke: "#2AE39F" }
 ];
 const CAD_STAMP_DEFS = {
-  rack: { label: "파워랙", w: 56, h: 46, costMan: 260 },
-  treadmill: { label: "트레드밀", w: 66, h: 36, costMan: 320 },
-  reformer: { label: "리포머", w: 68, h: 34, costMan: 230 },
-  desk: { label: "인포·상담", w: 66, h: 38, costMan: 120 },
-  door: { label: "출입구", w: 46, h: 46, costMan: 0 }
+  // 웨이트 · 랙
+  rack:       { cat: "weight",     label: "파워랙",       w: 58, h: 48, costMan: 260 },
+  smith:      { cat: "weight",     label: "스미스머신",   w: 62, h: 46, costMan: 340 },
+  cable:      { cat: "weight",     label: "듀얼 케이블",  w: 70, h: 40, costMan: 290 },
+  legpress:   { cat: "weight",     label: "레그프레스",   w: 64, h: 40, costMan: 310 },
+  chestpress: { cat: "weight",     label: "체스트프레스", w: 54, h: 42, costMan: 240 },
+  latpull:    { cat: "weight",     label: "랫풀다운",     w: 56, h: 40, costMan: 220 },
+  bench:      { cat: "weight",     label: "조절 벤치",    w: 48, h: 28, costMan: 45 },
+  // 프리웨이트
+  dumbbell:   { cat: "freeweight", label: "덤벨존",       w: 84, h: 32, costMan: 320 },
+  barbell:    { cat: "freeweight", label: "바벨·원판대",  w: 56, h: 36, costMan: 150 },
+  platform:   { cat: "freeweight", label: "데드리프트존", w: 80, h: 52, costMan: 180 },
+  kettlebell: { cat: "freeweight", label: "케틀벨 랙",    w: 58, h: 28, costMan: 95 },
+  // 유산소
+  treadmill:  { cat: "cardio",     label: "트레드밀",     w: 66, h: 36, costMan: 320 },
+  stepmill:   { cat: "cardio",     label: "스텝밀",       w: 54, h: 38, costMan: 450 },
+  cycle:      { cat: "cardio",     label: "실내 사이클",  w: 48, h: 30, costMan: 110 },
+  rowing:     { cat: "cardio",     label: "로잉머신",     w: 72, h: 26, costMan: 165 },
+  // 필라테스 · 소도구
+  reformer:   { cat: "pilates",    label: "리포머",       w: 68, h: 34, costMan: 230 },
+  cadillac:   { cat: "pilates",    label: "캐딜락",       w: 70, h: 42, costMan: 320 },
+  chair:      { cat: "pilates",    label: "체어·바렐",    w: 52, h: 34, costMan: 140 },
+  yogamat:    { cat: "pilates",    label: "요가·매트존",  w: 64, h: 36, costMan: 40 },
+  smallrack:  { cat: "pilates",    label: "소도구 정리대", w: 56, h: 28, costMan: 60 },
+  // 공간 · 부대시설
+  desk:       { cat: "space",      label: "인포·상담",    w: 66, h: 38, costMan: 120 },
+  door:       { cat: "space",      label: "출입구",       w: 46, h: 46, costMan: 0 },
+  locker:     { cat: "space",      label: "락카·탈의",    w: 76, h: 34, costMan: 160 },
+  shower:     { cat: "space",      label: "샤워실",       w: 60, h: 48, costMan: 250 },
+  kiosk:      { cat: "space",      label: "인바디·키오스크", w: 46, h: 36, costMan: 220 },
+  mirror:     { cat: "space",      label: "거울 벽",      w: 88, h: 16, costMan: 70 },
+  custom:     { cat: "space",      label: "맞춤 블록",    w: 64, h: 38, costMan: 100 }
 };
 
 const cadState = {
   zones: [],
   stamps: [],
+  activeCat: "weight",
   customized: false,
   selected: null // { kind: 'zone'|'stamp', id }
 };
@@ -1125,29 +1188,79 @@ function getCadOverlapIds() {
 }
 
 function getStampSchematicSvg(type, w, h) {
-  if (type === "rack") {
+  if (type === "rack" || type === "smith") {
     return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="2" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
-      <line x1="2" y1="${h / 2}" x2="${w - 2}" y2="${h / 2}" stroke="#FF8A65" stroke-width="2"/>
+      <line x1="2" y1="${h / 2}" x2="${w - 2}" y2="${h / 2}" stroke="#FF8A65" stroke-width="2.2"/>
       <circle cx="8" cy="8" r="2.2" fill="#fff"/><circle cx="${w - 8}" cy="8" r="2.2" fill="#fff"/>
       <circle cx="8" cy="${h - 8}" r="2.2" fill="#fff"/><circle cx="${w - 8}" cy="${h - 8}" r="2.2" fill="#fff"/>`;
   }
-  if (type === "treadmill") {
+  if (type === "cable") {
+    return `<rect x="5" y="7" width="12" height="${h - 14}" rx="2" fill="#FF8A65" opacity="0.65"/>
+      <rect x="${w - 17}" y="7" width="12" height="${h - 14}" rx="2" fill="#FF8A65" opacity="0.65"/>
+      <line x1="17" y1="${h / 2}" x2="${w - 17}" y2="${h / 2}" stroke="rgba(255,255,255,0.6)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  }
+  if (type === "legpress" || type === "chestpress" || type === "latpull") {
+    return `<rect x="7" y="8" width="${w - 14}" height="${h - 16}" rx="3" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.6)" stroke-width="1.1"/>
+      <rect x="12" y="${h / 2 - 5}" width="16" height="10" rx="2" fill="#FF8A65"/>
+      <line x1="30" y1="${h / 2}" x2="${w - 10}" y2="${h / 2}" stroke="#fff" stroke-width="1.6"/>`;
+  }
+  if (type === "bench") {
+    return `<rect x="6" y="7" width="${w - 12}" height="${h - 14}" rx="3" fill="rgba(255,138,101,0.32)" stroke="#FF8A65" stroke-width="1.2"/>
+      <line x1="${w * 0.62}" y1="7" x2="${w * 0.62}" y2="${h - 7}" stroke="#fff" stroke-width="1.2"/>`;
+  }
+  if (type === "dumbbell" || type === "kettlebell" || type === "smallrack") {
+    return `<rect x="5" y="6" width="${w - 10}" height="${h - 12}" rx="2" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+      <circle cx="${w * 0.2}" cy="${h / 2}" r="3.5" fill="#FF8A65"/><circle cx="${w * 0.4}" cy="${h / 2}" r="4" fill="#fff"/>
+      <circle cx="${w * 0.6}" cy="${h / 2}" r="4" fill="#fff"/><circle cx="${w * 0.8}" cy="${h / 2}" r="3.5" fill="#FF8A65"/>`;
+  }
+  if (type === "barbell" || type === "platform") {
+    return `<rect x="5" y="5" width="${w - 10}" height="${h - 10}" rx="2" fill="rgba(255,138,101,0.16)" stroke="#FF8A65" stroke-width="1.2"/>
+      <line x1="10" y1="${h / 2}" x2="${w - 10}" y2="${h / 2}" stroke="#fff" stroke-width="2"/>
+      <rect x="13" y="${h / 2 - 8}" width="5" height="16" rx="1" fill="#FF8A65"/>
+      <rect x="${w - 18}" y="${h / 2 - 8}" width="5" height="16" rx="1" fill="#FF8A65"/>`;
+  }
+  if (type === "treadmill" || type === "stepmill") {
     return `<rect x="6" y="6" width="${w - 20}" height="${h - 12}" rx="2" fill="rgba(124,179,255,0.22)" stroke="#7CB3FF" stroke-width="1.1"/>
       <rect x="${w - 13}" y="5" width="7" height="${h - 10}" rx="2" fill="#7CB3FF"/>`;
   }
-  if (type === "reformer") {
+  if (type === "cycle" || type === "rowing") {
+    return `<line x1="8" y1="${h / 2}" x2="${w - 8}" y2="${h / 2}" stroke="#7CB3FF" stroke-width="2.2"/>
+      <circle cx="${w - 13}" cy="${h / 2}" r="5.5" fill="rgba(124,179,255,0.32)" stroke="#7CB3FF" stroke-width="1.3"/>
+      <rect x="12" y="${h / 2 - 4}" width="10" height="8" rx="2" fill="#fff"/>`;
+  }
+  if (type === "reformer" || type === "cadillac") {
     return `<line x1="6" y1="9" x2="${w - 6}" y2="9" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
       <line x1="6" y1="${h - 9}" x2="${w - 6}" y2="${h - 9}" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
       <rect x="14" y="6" width="24" height="${h - 12}" rx="2" fill="rgba(255,138,101,0.34)" stroke="#FF8A65" stroke-width="1.2"/>`;
   }
-  if (type === "desk") {
+  if (type === "chair" || type === "yogamat") {
+    return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="3" fill="rgba(121,240,195,0.18)" stroke="#79F0C3" stroke-width="1.2"/>
+      <line x1="12" y1="${h / 2}" x2="${w - 12}" y2="${h / 2}" stroke="rgba(255,255,255,0.55)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  }
+  if (type === "desk" || type === "kiosk") {
     return `<rect x="6" y="8" width="${w - 12}" height="12" rx="3" fill="rgba(42,227,159,0.28)" stroke="#2AE39F" stroke-width="1.2"/>
       <circle cx="${w / 2 - 10}" cy="${h - 8}" r="3.5" fill="none" stroke="#2AE39F" stroke-width="1.2"/>
       <circle cx="${w / 2 + 10}" cy="${h - 8}" r="3.5" fill="none" stroke="#2AE39F" stroke-width="1.2"/>`;
   }
-  // door swing arc
-  return `<line x1="6" y1="${h - 6}" x2="6" y2="8" stroke="#2AE39F" stroke-width="2.2"/>
-    <path d="M 6 8 A ${w - 12} ${h - 14} 0 0 1 ${w - 6} ${h - 6}" fill="rgba(42,227,159,0.14)" stroke="#2AE39F" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  if (type === "locker") {
+    return `<rect x="5" y="6" width="${w - 10}" height="${h - 12}" rx="2" fill="rgba(42,227,159,0.18)" stroke="#2AE39F" stroke-width="1.2"/>
+      <line x1="${w * 0.28}" y1="6" x2="${w * 0.28}" y2="${h - 6}" stroke="#2AE39F" stroke-width="1"/>
+      <line x1="${w * 0.52}" y1="6" x2="${w * 0.52}" y2="${h - 6}" stroke="#2AE39F" stroke-width="1"/>
+      <line x1="${w * 0.76}" y1="6" x2="${w * 0.76}" y2="${h - 6}" stroke="#2AE39F" stroke-width="1"/>`;
+  }
+  if (type === "shower") {
+    return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="3" fill="rgba(124,179,255,0.18)" stroke="#7CB3FF" stroke-width="1.2"/>
+      <circle cx="${w / 2}" cy="${h / 2}" r="6" fill="none" stroke="#7CB3FF" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <circle cx="${w / 2}" cy="${h / 2}" r="2" fill="#fff"/>`;
+  }
+  if (type === "mirror") {
+    return `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="2" fill="rgba(180,220,255,0.35)" stroke="#9FD4FF" stroke-width="1.4"/>`;
+  }
+  if (type === "door") {
+    return `<line x1="6" y1="${h - 6}" x2="6" y2="8" stroke="#2AE39F" stroke-width="2.2"/>
+      <path d="M 6 8 A ${w - 12} ${h - 14} 0 0 1 ${w - 6} ${h - 6}" fill="rgba(42,227,159,0.14)" stroke="#2AE39F" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  }
+  return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="3" fill="rgba(255,138,101,0.2)" stroke="#FF8A65" stroke-width="1.2" stroke-dasharray="4 2"/>`;
 }
 
 function renderCadCanvas(area, widthM, depthM) {
@@ -1426,32 +1539,99 @@ function initInteractiveCadStudio() {
     }
   });
 
-  // Add Equipment / Space Stamps
-  document.querySelectorAll("[data-add-stamp]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const type = btn.dataset.addStamp;
-      const def = CAD_STAMP_DEFS[type];
-      if (!def) return;
-      if (cadState.stamps.length >= 16) {
-        showToast("추가 블록은 최대 16개까지 배치할 수 있습니다.");
-        return;
-      }
-      const offset = (cadState.stamps.length % 6) * 24;
-      const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
-      cadState.stamps.push({
-        id,
-        type,
-        label: def.label,
-        x: clampNum(CAD_WALL.x + 120 + offset, CAD_WALL.x + 8, CAD_WALL.x + CAD_WALL.w - def.w - 8),
-        y: clampNum(CAD_WALL.y + 84 + ((cadState.stamps.length % 3) * 24), CAD_WALL.y + 8, CAD_WALL.y + CAD_WALL.h - def.h - 16),
-        w: def.w,
-        h: def.h,
-        rot: 0
-      });
-      cadState.selected = { kind: "stamp", id };
-      updateSimulator(false);
-      showToast(`'${def.label}' 블록이 추가되었습니다. 마우스로 원하는 자리에 옮겨보세요.`);
+  // Render 5-Tab Equipment & Facility Stamp Palette
+  const paletteEl = document.getElementById("cadStampPalette");
+  const spawnStamp = (type, customLabel = null) => {
+    const def = CAD_STAMP_DEFS[type] || CAD_STAMP_DEFS.custom;
+    if (cadState.stamps.length >= 28) {
+      showToast("추가 블록은 최대 28개까지 배치할 수 있습니다.");
+      return;
+    }
+    const label = customLabel || def.label;
+    const offset = (cadState.stamps.length % 7) * 24;
+    const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+    cadState.stamps.push({
+      id,
+      type,
+      label,
+      x: clampNum(CAD_WALL.x + 96 + offset, CAD_WALL.x + 8, CAD_WALL.x + CAD_WALL.w - def.w - 8),
+      y: clampNum(CAD_WALL.y + 72 + ((cadState.stamps.length % 4) * 24), CAD_WALL.y + 8, CAD_WALL.y + CAD_WALL.h - def.h - 16),
+      w: def.w,
+      h: def.h,
+      rot: 0
     });
+    cadState.selected = { kind: "stamp", id };
+    updateSimulator(false);
+    showToast(`'${label}' 블록이 추가되었습니다. 마우스로 옮기거나 '+1 복제'로 여러 대 배치해 보세요.`);
+  };
+
+  const renderCadPalette = () => {
+    if (!paletteEl) return;
+    const entries = Object.entries(CAD_STAMP_DEFS).filter(([k, d]) => k !== "custom" && d.cat === cadState.activeCat);
+    paletteEl.innerHTML =
+      entries.map(([k, d]) => `<button type="button" class="cad-stamp-btn" data-add-stamp="${k}">+ ${esc(d.label)}</button>`).join("") +
+      `<button type="button" class="cad-stamp-btn cad-stamp-btn--custom" data-add-custom>+ 직접 입력</button>`;
+  };
+
+  document.querySelectorAll("#cadCatTabs [data-cad-cat]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      cadState.activeCat = tab.dataset.cadCat;
+      document.querySelectorAll("#cadCatTabs [data-cad-cat]").forEach((b) => {
+        const on = b === tab;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      renderCadPalette();
+    });
+  });
+
+  paletteEl?.addEventListener("click", (e) => {
+    const customBtn = e.target.closest("[data-add-custom]");
+    if (customBtn) {
+      document.getElementById("infoModalTitle").textContent = "원하는 기구·공간 블록 직접 만들기";
+      document.getElementById("infoModalBody").innerHTML = `
+        <p style="color:var(--color-ink-2);">목록에 없는 특수 머신이나 공간(예: 핵스쿼트, 글루트 드라이브, PT 상담실, 사우나) 이름을 입력하면 바로 도면에 배치됩니다.</p>
+        <div class="field"><label for="cadCustomName">기구 · 공간 이름</label><input type="text" id="cadCustomName" placeholder="예: 핵스쿼트, 스트레칭존, 사우나" maxlength="14"></div>
+        <button type="button" class="btn btn--primary" id="cadCustomConfirmBtn">도면에 블록 추가</button>
+      `;
+      openModal("infoModal");
+      document.getElementById("cadCustomConfirmBtn")?.addEventListener("click", () => {
+        const val = document.getElementById("cadCustomName").value.trim();
+        if (!val) {
+          showToast("블록 이름을 입력해 주세요.");
+          return;
+        }
+        closeAllModals();
+        spawnStamp("custom", val);
+      });
+      return;
+    }
+    const btn = e.target.closest("[data-add-stamp]");
+    if (btn) spawnStamp(btn.dataset.addStamp);
+  });
+
+  renderCadPalette();
+
+  document.getElementById("cadCloneStampBtn")?.addEventListener("click", () => {
+    if (cadState.selected?.kind !== "stamp") return;
+    const orig = cadState.stamps.find((x) => x.id === cadState.selected.id);
+    if (!orig) return;
+    if (cadState.stamps.length >= 28) {
+      showToast("추가 블록은 최대 28개까지 배치할 수 있습니다.");
+      return;
+    }
+    const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+    const maxR = CAD_WALL.x + CAD_WALL.w - orig.w - 4;
+    const maxB = CAD_WALL.y + CAD_WALL.h - orig.h - 4;
+    cadState.stamps.push({
+      ...orig,
+      id,
+      x: clampNum(orig.x + 24, CAD_WALL.x + 4, maxR),
+      y: clampNum(orig.y + 12, CAD_WALL.y + 4, maxB)
+    });
+    cadState.selected = { kind: "stamp", id };
+    updateSimulator(false);
+    showToast(`'${orig.label}' 블록을 1개 더 복제했습니다.`);
   });
 
   document.getElementById("cadRotateStampBtn")?.addEventListener("click", () => {
@@ -1637,7 +1817,7 @@ function renderPartnerCard(p) {
       <div>
         <div class="partner-card__head">
           <div>
-            <h3 class="partner-card__name">${esc(p.name)}</h3>
+            ${renderPartnerIdentityHtml(p, "card")}
             <div class="partner-card__loc">${esc(p.region)} · ${esc(p.address)}</div>
           </div>
           <span class="tier-tag ${tierClass}">${esc(p.tierLabel)}</span>
@@ -2444,12 +2624,14 @@ function openInboxModal() {
               <tr><th>파트너</th><th>제안 금액 / 리스</th><th>납기 · 보증</th><th>050 안심 연결</th></tr>
             </thead>
             <tbody>
-              ${q.responses.map((r, rIdx) => `
+              ${q.responses.map((r, rIdx) => {
+                const matchedPartner = state.partners.find((p) => p.name === r.partner);
+                const partnerCell = matchedPartner
+                  ? renderPartnerIdentityHtml(matchedPartner, "quote")
+                  : `<strong>${esc(r.partner)}</strong><div style="font-size:0.78rem;color:var(--color-muted);margin-top:2px;">${esc(r.tier)}</div>`;
+                return `
                 <tr>
-                  <td>
-                    <strong>${esc(r.partner)}</strong>
-                    <div style="font-size:0.78rem;color:var(--color-muted);margin-top:2px;">${esc(r.tier)}</div>
-                  </td>
+                  <td>${partnerCell}</td>
                   <td>
                     <strong class="mono">${esc(r.price)}</strong>
                     <div style="font-size:0.8rem;color:var(--color-verify);">${esc(r.lease)}</div>
@@ -2465,7 +2647,8 @@ function openInboxModal() {
                     }
                   </td>
                 </tr>
-              `).join("")}
+              `;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -2547,11 +2730,25 @@ const QUOTE_TEMPLATES = {
 
 function openPartnerCenter() {
   const body = document.getElementById("partnerCenterBody");
+  const myPartner = state.partners.find((p) => p.id === "p-dh") || state.partners[0];
+  const curLogoMode = myPartner?.logoMode === "logo" ? "logo" : "text";
   const visibleLeads = state.partnerMyCatOnly
     ? state.leads.filter((l) => ["new", "freeweight", "flooring"].includes(l.cat))
     : state.leads;
 
   body.innerHTML = `
+    <div style="padding:14px 16px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule-strong);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div>
+        <strong style="font-size:0.95rem;">홈페이지 · 결재용 견적서 브랜드 표시 설정 (Pro · Premium 혜택)</strong>
+        <div style="font-size:0.82rem;color:var(--color-ink-2);margin-top:2px;">선택 즉시 파트너 목록, 공식 브랜드관, 고객 결재용 PDF 견적서에 실시간 반영됩니다.</div>
+      </div>
+      <div class="segmented" id="pcLogoModeSeg" data-active="${curLogoMode}" role="tablist" aria-label="파트너 로고 표시 전환">
+        <span class="segmented__thumb" aria-hidden="true"></span>
+        <button type="button" class="segmented__btn" role="tab" aria-selected="${curLogoMode === "text"}" data-pc-logo="text">상호명 표시</button>
+        <button type="button" class="segmented__btn" role="tab" aria-selected="${curLogoMode === "logo"}" data-pc-logo="logo">브랜드 로고</button>
+      </div>
+    </div>
+
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;">
       <div style="padding:14px 16px;border-radius:var(--radius-md);background:var(--color-paper);border:1px solid var(--color-rule);">
         <div style="font-size:0.8125rem;color:var(--color-muted);">이번 달 브랜드관 조회 (예시)</div>
@@ -2610,6 +2807,19 @@ function openPartnerCenter() {
     </div>
   `;
 
+  document.querySelectorAll("#pcLogoModeSeg [data-pc-logo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!myPartner) return;
+      myPartner.logoMode = btn.dataset.pcLogo;
+      renderPartners();
+      renderOfficialStrip();
+      openPartnerCenter();
+      showToast(myPartner.logoMode === "logo"
+        ? "홈페이지와 결재용 견적서에 브랜드 로고가 표시되도록 변경했습니다."
+        : "홈페이지와 견적서에 텍스트 상호명으로 표시되도록 변경했습니다.");
+    });
+  });
+
   document.getElementById("pcMyCatToggle").addEventListener("change", (e) => {
     state.partnerMyCatOnly = e.target.checked;
     openPartnerCenter();
@@ -2650,9 +2860,37 @@ function openPartnerCenter() {
 // ==========================================================================
 // PARTNER ONBOARDING MODAL (Turn 35: 전시장 체크 + 시공/바닥재 분리)
 // ==========================================================================
+let pendingPartnerLogoDataUrl = "";
+
+function syncPartnerJoinLogoUI() {
+  const tier = document.getElementById("pjTier")?.value || "Pro";
+  const isBasic = tier === "Basic";
+  const basicNote = document.getElementById("pjLogoBasicNote");
+  const controls = document.getElementById("pjLogoControls");
+  const badge = document.getElementById("pjLogoTierBadge");
+  const seg = document.getElementById("pjDisplayModeSegmented");
+  const uploadWrap = document.getElementById("pjLogoUploadWrap");
+
+  if (basicNote) basicNote.hidden = !isBasic;
+  if (controls) controls.hidden = isBasic;
+  if (badge) badge.textContent = isBasic ? "Pro · Premium 전용" : `${tier} 혜택 활성화`;
+  if (!isBasic && seg && uploadWrap) {
+    uploadWrap.hidden = seg.dataset.active !== "logo";
+  }
+}
+
 function openPartnerJoinModal(defaultTier = "Pro") {
   document.getElementById("pjTier").value = defaultTier;
   document.getElementById("pjRegion").value = state.region;
+  pendingPartnerLogoDataUrl = "";
+  const seg = document.getElementById("pjDisplayModeSegmented");
+  if (seg) {
+    seg.dataset.active = "text";
+    seg.querySelectorAll("[data-pj-logo-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.pjLogoMode === "text")));
+  }
+  const prev = document.getElementById("pjLogoPreview");
+  if (prev) prev.innerHTML = `<span style="font-size:0.82rem;color:var(--color-muted);">투명 배경 PNG/WEBP/JPG 로고를 올리면 파트너 카드·결재용 PDF 견적서에 고정 규격으로 깔끔하게 들어갑니다.</span>`;
+  syncPartnerJoinLogoUI();
   const catWrap = document.getElementById("partnerJoinCatChecks");
   catWrap.innerHTML = CATEGORIES.map((c) => `
     <label class="check-box">
@@ -3267,6 +3505,36 @@ function init() {
     }
   });
 
+  document.getElementById("pjTier")?.addEventListener("change", syncPartnerJoinLogoUI);
+  document.querySelectorAll("#pjDisplayModeSegmented [data-pj-logo-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.pjLogoMode;
+      const seg = document.getElementById("pjDisplayModeSegmented");
+      if (seg) {
+        seg.dataset.active = mode;
+        seg.querySelectorAll("[data-pj-logo-mode]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      }
+      syncPartnerJoinLogoUI();
+    });
+  });
+  document.getElementById("pjLogoFile")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!/^image\/(png|webp|jpeg|gif)$/.test(f.type) || f.size > 2 * 1024 * 1024) {
+      showToast("PNG, WEBP, JPG 형식의 2MB 이하 로고 파일만 업로드할 수 있습니다.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingPartnerLogoDataUrl = safeImgSrc(reader.result);
+      const prev = document.getElementById("pjLogoPreview");
+      if (prev) {
+        prev.innerHTML = `<img src="${pendingPartnerLogoDataUrl}" alt="업로드된 브랜드 로고 미리보기"><span style="font-size:0.82rem;color:var(--color-verify);font-weight:700;">로고 적용 준비 완료</span>`;
+      }
+    };
+    reader.readAsDataURL(f);
+  });
+
   document.getElementById("pjShowroomCheck")?.addEventListener("change", (e) => {
     document.getElementById("pjShowroomFields").hidden = !e.target.checked;
   });
@@ -3285,12 +3553,16 @@ function init() {
     const srAddr = document.getElementById("pjShowroomAddr").value.trim();
     const srHours = document.getElementById("pjShowroomHours").value.trim();
     const desc = document.getElementById("pjDesc").value.trim() || "피트니스허브 신규 입점 검증 파트너입니다.";
+    const wantLogo = tierRaw !== "Basic" && document.getElementById("pjDisplayModeSegmented")?.dataset.active === "logo" && Boolean(pendingPartnerLogoDataUrl);
 
     state.partners.unshift({
       id: `p-new-${Date.now()}`,
       name: company,
       tier: tierRaw === "Premium" ? "official" : tierRaw === "Pro" ? "pro" : "basic",
       tierLabel: tierRaw === "Premium" ? "공식 파트너" : tierRaw === "Pro" ? "PRO 파트너" : "일반 파트너",
+      monogram: company.replace(/\s+/g, "").slice(0, 2),
+      logoMode: wantLogo ? "logo" : "text",
+      logoImg: wantLogo ? pendingPartnerLogoDataUrl : "",
       region,
       nationwide: tierRaw !== "Basic",
       address: srAddr || `${region} 신규 등록 파트너`,

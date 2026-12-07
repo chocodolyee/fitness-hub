@@ -333,6 +333,7 @@
 
           <div class="brand-stage" id="officialBrandStage" data-theme="dh">
             <div>
+              <div class="brand-stage__logo" id="bsLogo"></div>
               <h3 id="bsTitle">동화스포츠 직영 공식관</h3>
               <p id="bsDesc">상업용 웨이트·바디포스 범퍼플레이트·우레탄 덤벨·고밀도 25T 방진 바닥재 자재 직공급. 헬스장·PT샵·크로스핏 풀세팅부터 관공서 S2B 납품까지 한 번에 지원합니다.</p>
               <div class="brand-stage__chips" id="bsChips">
@@ -521,19 +522,22 @@
                 </div>
               </div>
 
-              <div class="cad-toolbar" aria-label="도면 기구 및 공간 블록 추가">
-                <div class="cad-toolbar__stamps">
-                  <span class="cad-toolbar__label">블록 추가:</span>
-                  <button type="button" class="cad-stamp-btn" data-add-stamp="rack">+ 파워랙</button>
-                  <button type="button" class="cad-stamp-btn" data-add-stamp="treadmill">+ 트레드밀</button>
-                  <button type="button" class="cad-stamp-btn" data-add-stamp="reformer">+ 리포머</button>
-                  <button type="button" class="cad-stamp-btn" data-add-stamp="desk">+ 인포·상담</button>
-                  <button type="button" class="cad-stamp-btn" data-add-stamp="door">+ 출입구</button>
+              <div class="cad-palette-box" aria-label="도면 기구·소도구·공간 블록 라이브러리">
+                <div class="cad-palette-top">
+                  <div class="cad-cat-tabs" id="cadCatTabs" role="tablist" aria-label="도면 블록 분류">
+                    <button type="button" class="cad-cat-tab is-active" role="tab" aria-selected="true" data-cad-cat="weight">웨이트·랙</button>
+                    <button type="button" class="cad-cat-tab" role="tab" aria-selected="false" data-cad-cat="freeweight">프리웨이트</button>
+                    <button type="button" class="cad-cat-tab" role="tab" aria-selected="false" data-cad-cat="cardio">유산소</button>
+                    <button type="button" class="cad-cat-tab" role="tab" aria-selected="false" data-cad-cat="pilates">필라테스·소도구</button>
+                    <button type="button" class="cad-cat-tab" role="tab" aria-selected="false" data-cad-cat="space">공간·시설</button>
+                  </div>
+                  <div class="cad-toolbar__edit" id="cadStampEditControls" hidden>
+                    <button type="button" class="cad-tool-btn" id="cadCloneStampBtn" title="선택한 블록 1개 복제">+1 복제</button>
+                    <button type="button" class="cad-tool-btn" id="cadRotateStampBtn">90° 회전</button>
+                    <button type="button" class="cad-tool-btn is-danger" id="cadDelStampBtn">삭제</button>
+                  </div>
                 </div>
-                <div class="cad-toolbar__edit" id="cadStampEditControls" hidden>
-                  <button type="button" class="cad-tool-btn" id="cadRotateStampBtn">90° 회전</button>
-                  <button type="button" class="cad-tool-btn is-danger" id="cadDelStampBtn">삭제</button>
-                </div>
+                <div class="cad-toolbar__stamps" id="cadStampPalette"></div>
               </div>
 
               <div class="cad-svg-wrap" id="cadSvgWrap">
@@ -710,7 +714,7 @@
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg><strong>월 15건 무료 견적 발송</strong> (초과 시 건당 2,500원)</li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>전국 추천 파트너 영역 노출 &amp; 대표 품목 무제한 등록</li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>10초 자동 합계 견적서 템플릿 &amp; 전용 홍보 링크</li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>PRO 인증 배지 &amp; 월간 인기 검색어 리포트 제공</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg><strong>상호명 ↔ 브랜드 로고 표시</strong> &amp; 결재용 견적서 로고 인쇄</li>
               </ul>
             </div>
             <button type="button" class="btn btn--signal" data-open-partner="Pro">Pro 3개월 무료 체험 신청</button>
@@ -729,7 +733,7 @@
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg><strong>홈 맨 위 롤링 배너 + 풀폭 공식 브랜드관</strong> 전용 노출</li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg><strong>월 40건 무료 발송</strong> + 5천만↑ 대형·관공서 S2B <strong>30분 우선 알림</strong></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>공식 정품 인증 마크 &amp; 내 브랜드관 내 타사 광고 완전 제거</li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg>운영팀이 배너·상품 초기 세팅 무료 대행 + 전시장 예약 직결</li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5L20 7"/></svg><strong>공식 브랜드 로고 투명 보정 대행</strong> + 배너·상품 초기 세팅 무료</li>
               </ul>
             </div>
             <button type="button" class="btn btn--on-dark" data-open-partner="Premium">공식 파트너 입점 문의</button>
@@ -739,7 +743,7 @@
         <!-- Clear 5-Point Tier Comparison Table -->
         <div class="tier-compare-wrap" data-reveal>
           <div class="tier-compare-head">
-            <h3>한눈에 보는 등급별 5가지 핵심 차이</h3>
+            <h3>한눈에 보는 등급별 6가지 핵심 차이</h3>
             <span>모든 등급 계약 성사 수수료 0% · 부가세 별도</span>
           </div>
           <div class="data-table-wrap">
@@ -753,6 +757,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <th>상호명 · 로고 표시</th>
+                  <td>텍스트 상호 + 자동 이니셜 마크</td>
+                  <td class="is-pro"><strong>상호 ↔ 로고 선택</strong> + <strong>견적서 로고 인쇄</strong></td>
+                  <td class="is-prem"><strong>공식 로고 + 상단 배너 + 투명 보정 무료</strong></td>
+                </tr>
                 <tr>
                   <th>홈 메인 노출 위치</th>
                   <td>내 지역 파트너 목록</td>
@@ -1000,6 +1010,26 @@
           <div class="field"><label for="pjTier">희망 멤버십 등급</label><select id="pjTier"><option value="Basic">Basic (0원 · 견적 건당 2,900원)</option><option value="Pro" selected>Pro (월 4.9만 · 창립 3개월 무료)</option><option value="Premium">Premium (월 14.9만 · 롤링 배너 &amp; 공식 브랜드관)</option></select></div>
           <div class="field"><label for="pjBizNo">사업자등록번호 (국세청 진위 확인)</label><div style="display:flex;gap:8px;"><input type="text" id="pjBizNo" placeholder="000-00-00000" required><button type="button" class="btn btn--secondary btn--sm" id="verifyBizBtn">조회</button></div><span class="field-helper" id="bizVerifyResult"></span></div>
           <div class="field"><label for="pjRegion">주 활동 권역</label><select id="pjRegion"></select></div>
+        </div>
+        <div id="pjLogoSection" class="pj-logo-box">
+          <div class="pj-logo-box__head">
+            <strong>홈페이지 · 견적서 상호 표시 방식</strong>
+            <span class="meta-chip meta-chip--verify" id="pjLogoTierBadge">Pro · Premium 혜택</span>
+          </div>
+          <p id="pjLogoBasicNote" hidden style="font-size:0.84rem;color:var(--color-ink-2);">Basic 무료 등급은 깔끔한 <strong>자동 이니셜 마크 + 상호명</strong>으로 표시됩니다. Pro·Premium 선택 시 브랜드 로고 전환 및 견적서 로고 인쇄가 열립니다.</p>
+          <div id="pjLogoControls" style="display:grid;gap:10px;">
+            <div class="segmented" id="pjDisplayModeSegmented" data-active="text" role="tablist" aria-label="상호 표시 방식 선택" style="width:100%;">
+              <span class="segmented__thumb" aria-hidden="true"></span>
+              <button type="button" class="segmented__btn" role="tab" aria-selected="true" data-pj-logo-mode="text">상호명 텍스트로 표시</button>
+              <button type="button" class="segmented__btn" role="tab" aria-selected="false" data-pj-logo-mode="logo">브랜드 로고로 표시</button>
+            </div>
+            <div id="pjLogoUploadWrap" hidden style="display:grid;gap:8px;">
+              <input type="file" id="pjLogoFile" accept="image/png,image/webp,image/jpeg,image/gif">
+              <div class="pj-logo-preview" id="pjLogoPreview">
+                <span style="font-size:0.82rem;color:var(--color-muted);">투명 배경 PNG/WEBP/JPG 로고를 올리면 파트너 카드·결재용 PDF 견적서에 고정 규격으로 깔끔하게 들어갑니다.</span>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="field"><label>취급 분야 (인테리어 시공 / 바닥재·매트 판매 분리 선택)</label><div class="check-grid" id="partnerJoinCatChecks"></div></div>
         <label class="check-box" style="background:#fff;"><input type="checkbox" id="pjShowroomCheck"><span>오프라인 전시장(쇼룸) 방문 체험 가능</span></label>
