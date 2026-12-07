@@ -95,10 +95,80 @@ export const CATEGORIES = [
   }
 ];
 
-export const OFFICIAL_PARTNERS = [
-  { id: "p-dh", mono: "DH", name: "동화스포츠 직영 공식관", meta: "공식 파트너 · 전국 납품 · 전시장 운영" },
-  { id: "p-if", mono: "IF", name: "아이언포지 코리아", meta: "공식 파트너 · 상업용 랙·플레이트 로드" },
-  { id: "p-vx", mono: "VX", name: "볼텍스 피트니스", meta: "공식 파트너 · 유산소·필라테스·S2B" }
+// 상단 프리미엄 브랜드 롤링 배너 데이터 (추후 프리미엄 가입 브랜드가 늘어나면 배열에 항목만 추가)
+export const HERO_BANNERS = [
+  {
+    id: "bn-dh",
+    tabLabel: "동화스포츠 직영관",
+    badge: "프리미엄 공식 브랜드",
+    title: "헬스장 창업부터 홈짐 1대까지,\n동화스포츠 직영 정품으로 한 번에",
+    desc: "범퍼플레이트·우레탄 덤벨·25T 방진 바닥재까지 중간 유통 없이 직공급합니다.",
+    highlights: ["부산 직영 전시장 체험", "관공서·학교 S2B 가능", "바닥재 단독 직배송"],
+    img: "assets/hero-studio.jpg",
+    imgAlt: "자연광이 드는 현대적인 서울 상업용 트레이닝 스튜디오",
+    theme: "dh",
+    partnerId: "p-dh",
+    brandKey: "dh",
+    partnerName: "동화스포츠 직영 공식관",
+    primaryLabel: "무료 견적 받아보기",
+    primaryAction: "quote",
+    secondaryLabel: "전시장 구경 예약",
+    secondaryAction: "showroom"
+  },
+  {
+    id: "bn-if",
+    tabLabel: "아이언포지 코리아",
+    badge: "프리미엄 파트너 광고",
+    title: "흔들림 없는 3.0T 헤비듀티 랙,\n내 매장 색상에 맞춰 맞춤 제작",
+    desc: "상업용 파워랙과 플레이트 로드 머신을 무료 3D 배치도와 48개월 리스로 준비하세요.",
+    highlights: ["무료 3D 도면 설계", "프레임 색상 맞춤 선택", "수도권 쇼룸 시연"],
+    img: "assets/equipment-detail.jpg",
+    imgAlt: "정밀 가공된 상업용 우레탄 덤벨과 범퍼플레이트",
+    theme: "if",
+    partnerId: "p-if",
+    brandKey: "if",
+    partnerName: "아이언포지 코리아",
+    primaryLabel: "아이언포지 견적 문의",
+    primaryAction: "quote",
+    secondaryLabel: "평수 도면 미리보기",
+    secondaryAction: "simulator"
+  },
+  {
+    id: "bn-vx",
+    tabLabel: "볼텍스 피트니스",
+    badge: "프리미엄 파트너 광고",
+    title: "필라테스 리포머부터 무인 키오스크까지,\n채광 좋은 스튜디오 풀세팅",
+    desc: "상업용 트레드밀·필라테스 기구·출입 시스템을 한 팀이 납품하고 A/S까지 책임집니다.",
+    highlights: ["필라테스·유산소 일괄", "강남 전시장 방문 체험", "아파트·기업 납품 전문"],
+    img: "assets/interior-showroom.jpg",
+    imgAlt: "자연 채광이 들어오는 필라테스 및 프라이빗 PT 쇼룸",
+    theme: "vx",
+    partnerId: "p-vx",
+    brandKey: "vx",
+    partnerName: "볼텍스 피트니스",
+    primaryLabel: "스튜디오 맞춤 견적",
+    primaryAction: "quote",
+    secondaryLabel: "강남 전시장 예약",
+    secondaryAction: "showroom"
+  },
+  {
+    id: "bn-slot",
+    tabLabel: "프리미엄 브랜드 입점",
+    badge: "프리미엄 광고 자리 안내",
+    title: "우리 브랜드도 피트니스허브 맨 위\n롤링 배너에서 바로 만나보세요",
+    desc: "창업 준비생과 관공서 담당자가 가장 먼저 보는 자리! 카테고리별 소수 정예로 모십니다.",
+    highlights: ["상단 롤링 배너 노출", "대형 프로젝트 우선 매칭", "계약 수수료 0%"],
+    img: "assets/hero-studio.jpg",
+    imgAlt: "피트니스허브 프리미엄 파트너 브랜드관 입점 안내",
+    theme: "slot",
+    partnerId: null,
+    brandKey: "slot",
+    partnerName: "프리미엄 공식 파트너",
+    primaryLabel: "프리미엄 입점 신청",
+    primaryAction: "partner-join",
+    secondaryLabel: "멤버십 혜택 자세히",
+    secondaryAction: "membership"
+  }
 ];
 
 export const PARTNERS = [
@@ -116,6 +186,11 @@ export const PARTNERS = [
     showroomInfo: "평일 09:00~18:00 · 토요일 사전 예약제 (부산 강서 직영 전시장)",
     desc: "상업용 웨이트·바디포스 범퍼플레이트·우레탄 덤벨·고밀도 바닥재 자재 직공급. 헬스장·PT샵·크로스핏 풀세팅 및 관공서 S2B 납품 지원.",
     ratings: { price: "4.9", install: "4.9", as: "4.8" },
+    bizVerified: true,
+    bizYears: "직영 운영 · 사업자 검수 완료",
+    asSla: "A/S 24시간 내 접수",
+    installMode: "전국 직영 배송·설치",
+    docs: ["세금계산서", "S2B 학교장터", "후불 행정결제", "3D 배치 시안"],
     tags: ["공식 정품", "S2B·후불 가능", "전시장 체험", "바닥재 자재 판매"]
   },
   {
@@ -132,6 +207,11 @@ export const PARTNERS = [
     showroomInfo: "평일 10:00~19:00 · 수도권 쇼룸 직접 시연 가능",
     desc: "헤비듀티 4포스트 파워랙·플레이트 로드 머신 전문 제조. 3D 도면 무료 배치 및 48개월 금융 리스 패키지 연계.",
     ratings: { price: "4.8", install: "4.9", as: "4.9" },
+    bizVerified: true,
+    bizYears: "제조 전문 · 사업자 검수 완료",
+    asSla: "A/S 24시간 내 접수",
+    installMode: "직영 설치팀 운영",
+    docs: ["세금계산서", "S2B 학교장터", "48개월 리스", "3D 배치도"],
     tags: ["3D 도면 지원", "S2B·후불 가능", "전시장 체험", "프레임 커스텀"]
   },
   {
@@ -148,6 +228,11 @@ export const PARTNERS = [
     showroomInfo: "매일 10:00~18:00 · 강남 전시장 예약 방문",
     desc: "상업용 AC 트레드밀·스텝밀·필라테스 리포머·무인 출입 키오스크 일괄 공급. 아파트 커뮤니티·기업 사내 헬스장 전담팀 운영.",
     ratings: { price: "4.7", install: "4.8", as: "4.9" },
+    bizVerified: true,
+    bizYears: "유산소·필라테스 공식 공급",
+    asSla: "A/S 48시간 내 방문",
+    installMode: "전국 전담 설치팀",
+    docs: ["세금계산서", "S2B 학교장터", "후불 행정결제", "키오스크 연동"],
     tags: ["유산소·필라테스", "S2B·후불 가능", "키오스크 연동", "전시장 체험"]
   },
   {
@@ -164,6 +249,11 @@ export const PARTNERS = [
     showroomInfo: "",
     desc: "헬스장·PT샵·필라테스 전문 시공팀. 방음·공조·조명 설계 및 상가 원상복구 대비 모듈형 인테리어 공정 진행.",
     ratings: { price: "4.8", install: "4.9", as: "4.7" },
+    bizVerified: true,
+    bizYears: "실내건축면허 확인",
+    asSla: "하자보수 1년 보증",
+    installMode: "현장 전담 시공팀",
+    docs: ["세금계산서", "공정별 표준 내역서", "3D 투시도"],
     tags: ["인테리어 시공 전문", "공정표 투명 공개", "방음·조명 설계"]
   },
   {
@@ -180,6 +270,11 @@ export const PARTNERS = [
     showroomInfo: "평일 09:30~18:00 · 실물 검수 창고 방문 가능",
     desc: "제조 연식·케이블·베어링 교체 이력을 투명 공개하는 검수 중고 전문. 폐업 센터 일괄 매입 및 당일 철거·이전 설치.",
     ratings: { price: "4.9", install: "4.7", as: "4.8" },
+    bizVerified: true,
+    bizYears: "검수 창고 운영 · 사업자 확인",
+    asSla: "전 기구 6개월 A/S",
+    installMode: "철거·이전 전담팀",
+    docs: ["세금계산서", "부품 교체 이력서", "폐업 일괄 매입 계약서"],
     tags: ["폐업 일괄 매입", "부품 교체 이력서", "전시장 체험"]
   },
   {
@@ -196,6 +291,11 @@ export const PARTNERS = [
     showroomInfo: "",
     desc: "20T/25T/50T 고밀도 방진 고무매트·인조잔디·데드리프트 플랫폼 자재 도매 판매. 샘플 키트 무료 발송 및 직배송.",
     ratings: { price: "4.9", install: "4.8", as: "4.7" },
+    bizVerified: true,
+    bizYears: "자재 직수입 · 사업자 확인",
+    asSla: "불량 자재 즉시 교환",
+    installMode: "전국 화물 직배송",
+    docs: ["세금계산서", "S2B 학교장터", "친환경 시험성적서"],
     tags: ["바닥재 자재 판매", "샘플 무료 발송", "S2B·후불 가능"]
   },
   {
@@ -212,6 +312,11 @@ export const PARTNERS = [
     showroomInfo: "평일 10:00~17:30 · 송도 쇼룸",
     desc: "무인 헬스장 출입 키오스크·전자 락카·인바디·정수기 부대장비 패키지 및 수도권 이전·정기 A/S 전문.",
     ratings: { price: "4.8", install: "4.8", as: "4.9" },
+    bizVerified: true,
+    bizYears: "수도권 부대장비 전문",
+    asSla: "원격·현장 24h 대응",
+    installMode: "수도권 직영 설치",
+    docs: ["세금계산서", "S2B 학교장터", "정기 점검 계약서"],
     tags: ["무인 키오스크", "전자 락카", "정기 A/S"]
   },
   {
@@ -228,6 +333,11 @@ export const PARTNERS = [
     showroomInfo: "",
     desc: "크로스핏·PT샵용 케틀벨, 폼롤러, 라텍스 밴드, 로고 인쇄 헬스복 소량 도매(MOQ 30벌~) 신속 공급.",
     ratings: { price: "4.8", install: "4.7", as: "4.6" },
+    bizVerified: true,
+    bizYears: "소도구 도매 · 사업자 확인",
+    asSla: "초기 불량 7일 교환",
+    installMode: "전국 택배·화물 발송",
+    docs: ["세금계산서", "거래명세서"],
     tags: ["MOQ 투명 표기", "헬스복 로고 인쇄", "당일 출고"]
   },
   {
@@ -244,6 +354,11 @@ export const PARTNERS = [
     showroomInfo: "평일 09:00~18:00 · 대전 유성 전시장",
     desc: "충청·세종 관공서·대학 체육관·신규 PT샵 전담. 사다리차·엘리베이터 현장 사전 실측 후 추가금 없는 정찰 시공.",
     ratings: { price: "4.7", install: "4.9", as: "4.8" },
+    bizVerified: true,
+    bizYears: "중부권 납품 · 사업자 확인",
+    asSla: "A/S 48시간 내 방문",
+    installMode: "사전 실측 후 직영 설치",
+    docs: ["세금계산서", "S2B 학교장터", "후불 행정결제"],
     tags: ["사전 실측 정찰", "S2B·후불 가능", "전시장 체험"]
   },
   {
@@ -260,6 +375,11 @@ export const PARTNERS = [
     showroomInfo: "화~토 10:00~18:00 · 광주 상무 쇼룸",
     desc: "캐나다 하드메이플 필라테스 기구 4종 세트 및 여성 전용 스튜디오 맞춤 시공. 원목 톤·가죽 시트 컬러 커스텀 지원.",
     ratings: { price: "4.8", install: "4.9", as: "4.8" },
+    bizVerified: true,
+    bizYears: "필라테스 전문 · 사업자 확인",
+    asSla: "스프링·부품 상시 보유",
+    installMode: "호남권 직영 설치",
+    docs: ["세금계산서", "원목·가죽 샘플북"],
     tags: ["필라테스 전문", "시트 커스텀", "전시장 체험"]
   },
   {
@@ -276,6 +396,11 @@ export const PARTNERS = [
     showroomInfo: "",
     desc: "강원 전 지역 헬스기구 분해·이전 설치, 케이블·벨트 정기 점검 및 소규모 센터 매입 전문.",
     ratings: { price: "4.8", install: "4.8", as: "4.9" },
+    bizVerified: true,
+    bizYears: "이전·정비 전문 · 사업자 확인",
+    asSla: "강원권 당일·익일 출동",
+    installMode: "분해·이전 전담팀",
+    docs: ["세금계산서", "정기 점검 체크리스트"],
     tags: ["정기 케이블 점검", "이전·철거", "강원 전지역"]
   },
   {
@@ -292,6 +417,11 @@ export const PARTNERS = [
     showroomInfo: "",
     desc: "제주 도내 호텔·리조트·PT샵 기구 납품 및 해운 물류·현장 설치 원스톱 대행. 습기 대비 방청 코팅 점검 포함.",
     ratings: { price: "4.7", install: "4.8", as: "4.8" },
+    bizVerified: true,
+    bizYears: "제주 물류·설치 전문",
+    asSla: "제주 도내 상주 A/S",
+    installMode: "해운 물류 + 현장 설치",
+    docs: ["세금계산서", "S2B 학교장터", "후불 행정결제"],
     tags: ["제주 해운 일괄", "호텔·리조트 납품", "S2B·후불 가능"]
   }
 ];
@@ -457,9 +587,13 @@ export const SAMPLE_QUOTES = [
     id: "sq-20",
     area: "20평 기준",
     type: "필라테스 스튜디오",
+    spaceType: "필라테스 · 요가",
+    presetCategories: ["new", "small", "interior"],
     budgetTier: "1,000만원 ~ 3,000만원",
     totalLabel: "약 1,980만 원대",
     leaseLabel: "리스 시 월 약 48만 원~",
+    vatNote: "부가세(VAT 10%) 별도",
+    extraCostNote: "1층·화물EV 기준 · 사다리차 및 계단 양중비 현장 실비 별도",
     items: [
       { name: "하드메이플 콤비 리포머 5대", qty: "5대", price: "1,150만 원" },
       { name: "캐딜락 · 체어 · 바렐 1:1 룸 세트", qty: "1세트", price: "485만 원" },
@@ -471,9 +605,13 @@ export const SAMPLE_QUOTES = [
     id: "sq-25",
     area: "25평 기준",
     type: "1인·소규모 PT샵",
+    spaceType: "PT샵 · 개인 스튜디오",
+    presetCategories: ["new", "freeweight", "flooring", "acc"],
     budgetTier: "1,000만원 ~ 3,000만원",
     totalLabel: "약 1,850만 원대",
     leaseLabel: "리스 시 월 약 45만 원~",
+    vatNote: "부가세(VAT 10%) 별도",
+    extraCostNote: "1층·화물EV 기준 · 사다리차 및 계단 양중비 현장 실비 별도",
     items: [
       { name: "멀티 펑셔널 스미스랙 + 듀얼 케이블", qty: "2대", price: "680만 원" },
       { name: "우레탄 덤벨(2~30kg) · 범퍼플레이트 · 바벨", qty: "1세트", price: "390만 원" },
@@ -485,9 +623,13 @@ export const SAMPLE_QUOTES = [
     id: "sq-50",
     area: "50평 기준",
     type: "동네 핵심 헬스장",
+    spaceType: "상업용 헬스장",
+    presetCategories: ["new", "freeweight", "flooring", "acc"],
     budgetTier: "3,000만원 ~ 5,000만원",
     totalLabel: "약 3,920만 원대",
     leaseLabel: "리스 시 월 약 95만 원~",
+    vatNote: "부가세(VAT 10%) 별도",
+    extraCostNote: "1층·화물EV 기준 · 사다리차 및 계단 양중비 현장 실비 별도",
     items: [
       { name: "웨이트 핀·플레이트 로드 머신 핵심 10종", qty: "10대", price: "1,850만 원" },
       { name: "파워랙 2대 · 스미스 1대 · 프리웨이트 풀세트", qty: "1식", price: "980만 원" },
@@ -499,9 +641,13 @@ export const SAMPLE_QUOTES = [
     id: "sq-80",
     area: "80평 기준",
     type: "프리미엄 풀세팅 센터",
+    spaceType: "상업용 헬스장",
+    presetCategories: ["new", "freeweight", "interior", "flooring", "acc"],
     budgetTier: "5,000만원 ~ 1억원",
     totalLabel: "약 6,580만 원대",
     leaseLabel: "리스 시 월 약 159만 원~",
+    vatNote: "부가세(VAT 10%) 별도",
+    extraCostNote: "1층·화물EV 기준 · 사다리차 및 계단 양중비 현장 실비 별도",
     items: [
       { name: "프리미엄 웨이트 머신 풀라인업 18종", qty: "18대", price: "3,400만 원" },
       { name: "파워랙 3대 · 리프팅 플랫폼 · 덤벨(2~40kg)", qty: "1식", price: "1,380만 원" },

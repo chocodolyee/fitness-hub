@@ -3,7 +3,7 @@ import {
   ADDRESS_DIRECTORY,
   BUDGET_TIERS,
   CATEGORIES,
-  OFFICIAL_PARTNERS,
+  HERO_BANNERS,
   PARTNERS,
   PRODUCTS,
   SAMPLE_QUOTES,
@@ -96,12 +96,70 @@ const state = {
     }
   ],
   quoteStep: 1,
-  activeSampleId: null,
-  heroCadPreset: "default"
+  activeSampleId: null
 };
 
 const fmtWon = (n) => `${Number(n || 0).toLocaleString("ko-KR")}원`;
 const fmtMan = (man) => (man >= 10000 ? `${(man / 10000).toFixed(1)}억 원` : `${Math.round(man).toLocaleString("ko-KR")}만 원`);
+
+const esc = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const safeImgSrc = (src) => {
+  const s = String(src || "");
+  if (/^assets\/[a-zA-Z0-9._/-]+$/.test(s)) return s;
+  if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
+  return "assets/equipment-detail.jpg";
+};
+
+function copyPlainText(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => showToast(successMsg));
+  } else {
+    showToast(successMsg);
+  }
+}
+
+function printActiveModal() {
+  document.body.classList.add("is-printing-modal");
+  const cleanup = () => {
+    document.body.classList.remove("is-printing-modal");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+  setTimeout(cleanup, 1200);
+}
+
+function openKakaoConsultModal() {
+  document.getElementById("infoModalTitle").textContent = "카카오톡 1:1 간편 문의 안내";
+  document.getElementById("infoModalBody").innerHTML = `
+    <p style="color:var(--color-ink-2);line-height:1.65;">처음 창업하거나 기구 고르기 막막할 때 편하게 채팅으로 물어보세요. 실서버 오픈 시 동화스포츠 피트니스허브 공식 카카오톡 채널로 바로 연결됩니다.</p>
+    <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule);">
+      <div style="font-size:0.84rem;color:var(--color-muted);">빠른 상담 안내</div>
+      <div style="font-weight:800;margin-top:4px;">평일 09:00 ~ 18:00 · 점심 12:00 ~ 13:00</div>
+      <div style="font-size:0.85rem;color:var(--color-ink-2);margin-top:4px;">지금 바로 비교 견적이 필요하시면 아래 1분 무료 견적을 이용하세요.</div>
+    </div>
+    <button type="button" class="btn btn--primary" id="floatKakaoToQuote">1분 무료 비교 견적 바로 작성하기</button>
+  `;
+  openModal("infoModal");
+  document.getElementById("floatKakaoToQuote")?.addEventListener("click", () => {
+    closeAllModals();
+    openQuoteWizard();
+  });
+}
+
+function openContractChecklistModal() {
+  const doc = LEGAL_DOCS.contract;
+  document.getElementById("infoModalTitle").textContent = doc.title;
+  document.getElementById("infoModalBody").innerHTML = doc.html || `<p style="line-height:1.7;color:var(--color-ink-2);">${doc.body}</p>`;
+  openModal("infoModal");
+}
 
 // ==========================================================================
 // TOAST HELPER
@@ -122,176 +180,700 @@ function showToast(msg) {
 }
 
 // ==========================================================================
-// MODAL & DRAWER MANAGEMENT
+// MODAL & DRAWER MANAGEMENT (With Inert Isolation & Focus Trap/Restore)
 // ==========================================================================
+let lastFocusedEl = null;
+
+function getFocusableElements(container) {
+  return Array.from(
+    container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => !el.closest("[hidden]") && el.offsetParent !== null);
+}
+
 function openModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (!document.querySelector(".modal-backdrop.is-open, .drawer-backdrop.is-open")) {
+    lastFocusedEl = document.activeElement;
+  }
+  el.inert = false;
+  el.setAttribute("aria-hidden", "false");
   el.classList.add("is-open");
   document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => {
+    const focusables = getFocusableElements(el);
+    (focusables[0] || el.querySelector(".modal-close"))?.focus();
+  });
 }
 
 function closeAllModals() {
-  document.querySelectorAll(".modal-backdrop.is-open").forEach((m) => m.classList.remove("is-open"));
-  closeDrawer();
+  document.querySelectorAll(".modal-backdrop.is-open").forEach((m) => {
+    m.classList.remove("is-open");
+    m.inert = true;
+    m.setAttribute("aria-hidden", "true");
+  });
+  closeDrawer(false);
   document.body.style.overflow = "";
+  if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+    const toFocus = lastFocusedEl;
+    lastFocusedEl = null;
+    toFocus.focus();
+  }
 }
 
 function openDrawer(title, html) {
   const bd = document.getElementById("rightDrawer");
+  if (!bd) return;
+  if (!document.querySelector(".modal-backdrop.is-open, .drawer-backdrop.is-open")) {
+    lastFocusedEl = document.activeElement;
+  }
   document.getElementById("drawerTitle").textContent = title;
   document.getElementById("drawerBody").innerHTML = html;
+  bd.inert = false;
   bd.classList.add("is-open");
   bd.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => {
+    const focusables = getFocusableElements(bd);
+    (focusables[0] || document.getElementById("drawerCloseBtn"))?.focus();
+  });
 }
 
-function closeDrawer() {
+function closeDrawer(restoreFocus = true) {
   const bd = document.getElementById("rightDrawer");
   if (!bd) return;
   bd.classList.remove("is-open");
+  bd.inert = true;
   bd.setAttribute("aria-hidden", "true");
   if (!document.querySelector(".modal-backdrop.is-open")) {
     document.body.style.overflow = "";
+    if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      const toFocus = lastFocusedEl;
+      lastFocusedEl = null;
+      toFocus.focus();
+    }
   }
 }
 
 // ==========================================================================
-// HERO ARCHITECTURAL CAD BLUEPRINT CANVAS (Calm, non-chaotic motion)
+// PREMIUM BRAND ROLLING BANNER + UNIVERSAL ACCESSIBILITY + MOTION SYSTEM
 // ==========================================================================
-function initHeroCadCanvas() {
-  const canvas = document.getElementById("heroCadCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
+function openPartnerShowroomModal(partnerId) {
+  const partner = state.partners.find((p) => p.id === partnerId);
+  if (!partner) return;
+  document.getElementById("infoModalTitle").textContent = `${partner.name} — 전시장 방문 체험 예약`;
+  document.getElementById("infoModalBody").innerHTML = `
+    <div style="padding:14px;background:var(--color-paper-2);border-radius:var(--radius-md);border:1px solid var(--color-rule);">
+      <strong>전시장 위치</strong><p style="margin-top:4px;color:var(--color-ink-2);">${esc(partner.address)}</p>
+      <strong style="display:block;margin-top:10px;">운영 안내</strong><p style="margin-top:4px;color:var(--color-ink-2);">${esc(partner.showroomInfo || "사전 예약 후 방문 가능")}</p>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="bsSrDate">방문 희망일</label><input type="date" id="bsSrDate"></div>
+      <div class="field"><label for="bsSrPhone">예약 확인 연락처</label><input type="tel" id="bsSrPhone" placeholder="010-0000-0000"></div>
+    </div>
+    <button type="button" class="btn btn--primary" id="bsSrConfirm">전시장 방문 예약 신청</button>
+  `;
+  openModal("infoModal");
+  document.getElementById("bsSrConfirm")?.addEventListener("click", () => {
+    closeAllModals();
+    showToast(`${partner.name} 전시장 방문 예약 요청이 접수되었습니다.`);
+  });
+}
+
+function openPartnerDossierModal(partnerId) {
+  const partner = state.partners.find((p) => p.id === partnerId);
+  if (!partner) return;
+  const matchedProducts = PRODUCTS.filter((prd) => prd.brand === partner.name).slice(0, 3);
+  const docs = partner.docs || ["세금계산서 발행 가능"];
+  document.getElementById("infoModalTitle").textContent = `${partner.name} — 사업자 검증 프로필`;
+  document.getElementById("infoModalBody").innerHTML = `
+    <div class="partner-creds">
+      <span>✓ ${esc(partner.bizYears || "사업자 검수 완료")}</span>
+      <span>✓ ${esc(partner.installMode || "전문 배송·설치")}</span>
+      <span>✓ ${esc(partner.asSla || "A/S 지원")}</span>
+    </div>
+    <p style="color:var(--color-ink-2);line-height:1.65;">${esc(partner.desc)}</p>
+    <div style="padding:14px;border-radius:var(--radius-md);background:var(--color-paper-2);border:1px solid var(--color-rule);display:grid;gap:8px;">
+      <div><strong>활동 권역 · 주소:</strong> <span style="color:var(--color-ink-2);">${esc(partner.region)} · ${esc(partner.address)}</span></div>
+      ${partner.showroom ? `<div><strong>오프라인 전시장:</strong> <span style="color:var(--color-ink-2);">${esc(partner.showroomInfo)}</span></div>` : ""}
+      <div><strong>지원 서류 · 혜택:</strong> <div class="partner-badges" style="margin-top:6px;">${docs.map((d) => `<span class="meta-chip meta-chip--verify">${esc(d)}</span>`).join("")}</div></div>
+    </div>
+    ${matchedProducts.length ? `
+      <div>
+        <strong style="display:block;margin-bottom:8px;">대표 취급 모델</strong>
+        <div style="display:grid;gap:8px;">
+          ${matchedProducts.map((m) => `
+            <div style="padding:10px 12px;border:1px solid var(--color-rule);border-radius:var(--radius-sm);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span>${esc(m.name)}</span>
+              <strong class="mono">${fmtWon(m.price)}</strong>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn--primary" style="flex:1;" id="dossierQuoteBtn">이 파트너에게 1:1 견적 요청</button>
+      ${partner.showroom ? `<button type="button" class="btn btn--secondary" id="dossierShowroomBtn">전시장 방문 예약</button>` : ""}
+    </div>
+  `;
+  openModal("infoModal");
+  document.getElementById("dossierQuoteBtn")?.addEventListener("click", () => {
+    closeAllModals();
+    openQuoteWizard({ targetPartner: partner.name, presetCategories: partner.categories.slice(0, 2) });
+  });
+  document.getElementById("dossierShowroomBtn")?.addEventListener("click", () => {
+    openPartnerShowroomModal(partner.id);
+  });
+}
+
+function initHeroBanner() {
+  const root = document.getElementById("heroBannerCarousel");
+  const viewport = document.getElementById("heroBannerViewport");
+  const track = document.getElementById("heroBannerTrack");
+  const tabsWrap = document.getElementById("heroBannerTabs");
+  const counterEl = document.getElementById("heroBannerCounter");
+  const prevBtn = document.getElementById("heroBannerPrev");
+  const nextBtn = document.getElementById("heroBannerNext");
+  const pauseBtn = document.getElementById("heroBannerPauseBtn");
+  const pauseLabel = document.getElementById("heroBannerPauseLabel");
+  if (!root || !viewport || !track || !tabsWrap || !HERO_BANNERS.length) return;
+
+  const total = HERO_BANNERS.length;
+  const DURATION = 6000;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.style.setProperty("--banner-dur", `${DURATION}ms`);
+  tabsWrap.style.setProperty("--banner-count", String(total));
+
+  track.innerHTML = HERO_BANNERS.map((bn, idx) => {
+    const titleHtml = esc(bn.title).replace(/\n/g, "<br>");
+    const chipsHtml = bn.highlights.map((h) => `<span class="hero-slide__chip">${esc(h)}</span>`).join("");
+    return `
+      <article class="hero-slide${idx === 0 ? " is-active" : ""}" data-theme="${esc(bn.theme)}" data-slide-idx="${idx}" aria-roledescription="slide" aria-label="${idx + 1} / ${total} ${esc(bn.tabLabel)}">
+        <div class="hero-slide__media">
+          <img src="${safeImgSrc(bn.img)}" alt="${esc(bn.imgAlt)}" width="1376" height="768" draggable="false" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+          <div class="hero-slide__scrim" aria-hidden="true"></div>
+        </div>
+        <div class="hero-slide__content">
+          <div class="hero-slide__meta">
+            <span class="hero-slide__badge">${esc(bn.badge)}</span>
+            <span class="hero-slide__hint">화살표나 아래 버튼으로 넘겨보세요</span>
+          </div>
+          <p class="hero-slide__title">${titleHtml}</p>
+          <p class="hero-slide__desc">${esc(bn.desc)}</p>
+          <div class="hero-slide__chips">${chipsHtml}</div>
+          <div class="hero-slide__actions">
+            <button type="button" class="btn btn--signal" data-banner-act="${esc(bn.primaryAction)}" data-banner-idx="${idx}">${esc(bn.primaryLabel)}</button>
+            <button type="button" class="btn hero-slide__ghost-btn" data-banner-act="${esc(bn.secondaryAction)}" data-banner-idx="${idx}">${esc(bn.secondaryLabel)}</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  tabsWrap.innerHTML = HERO_BANNERS.map((bn, idx) => `
+    <button type="button" class="hero-banner__tab${idx === 0 ? " is-active" : ""}" role="tab" aria-selected="${idx === 0}" data-banner-tab="${idx}">
+      <span class="hero-banner__tab-num">${String(idx + 1).padStart(2, "0")}</span>
+      <span class="hero-banner__tab-name">${esc(bn.tabLabel)}</span>
+      <span class="hero-banner__progress" aria-hidden="true"><span class="hero-banner__progress-fill"></span></span>
+    </button>
+  `).join("");
+
+  let current = 0;
+  let userPaused = reducedMotion;
+  let hoverPaused = false;
+  let offscreenPaused = false;
+  let timerId = null;
+  let remainingMs = DURATION;
+  let timerStartedAt = 0;
+
+  const isEffectivePaused = () => userPaused || hoverPaused || offscreenPaused || document.hidden;
+
+  const syncPauseUI = () => {
+    const paused = isEffectivePaused();
+    root.classList.toggle("is-paused", paused);
+    if (pauseBtn) {
+      pauseBtn.setAttribute("aria-pressed", String(userPaused));
+      pauseBtn.setAttribute("aria-label", userPaused ? "자동 넘김 다시 시작" : "자동 넘김 일시정지");
+      const iconPause = pauseBtn.querySelector(".icon-pause");
+      const iconPlay = pauseBtn.querySelector(".icon-play");
+      if (iconPause) iconPause.hidden = userPaused;
+      if (iconPlay) iconPlay.hidden = !userPaused;
+    }
+    if (pauseLabel) pauseLabel.textContent = userPaused ? "자동 넘김" : "잠시 멈춤";
+  };
+
+  const pauseCountdown = () => {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+      const elapsed = performance.now() - timerStartedAt;
+      remainingMs = Math.max(200, remainingMs - elapsed);
+    }
+  };
+
+  const resumeCountdown = () => {
+    if (isEffectivePaused()) {
+      pauseCountdown();
+      return;
+    }
+    if (timerId) return;
+    timerStartedAt = performance.now();
+    timerId = setTimeout(() => {
+      timerId = null;
+      goTo(current + 1);
+    }, remainingMs);
+  };
+
+  const goTo = (nextIdx) => {
+    clearTimeout(timerId);
+    timerId = null;
+    remainingMs = DURATION;
+    current = ((nextIdx % total) + total) % total;
+    track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
+
+    track.querySelectorAll(".hero-slide").forEach((el, idx) => {
+      const active = idx === current;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-hidden", String(!active));
+    });
+
+    tabsWrap.querySelectorAll(".hero-banner__tab").forEach((tab, idx) => {
+      const active = idx === current;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+      const fill = tab.querySelector(".hero-banner__progress-fill");
+      if (fill && active) {
+        fill.style.animation = "none";
+        void fill.offsetWidth;
+        fill.style.animation = "";
+      }
+    });
+
+    if (counterEl) counterEl.textContent = `${current + 1} / ${total}`;
+    syncPauseUI();
+    resumeCountdown();
+  };
+
+  prevBtn?.addEventListener("click", () => goTo(current - 1));
+  nextBtn?.addEventListener("click", () => goTo(current + 1));
+
+  tabsWrap.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-banner-tab]");
+    if (!tab) return;
+    goTo(Number(tab.dataset.bannerTab));
+  });
+
+  pauseBtn?.addEventListener("click", () => {
+    userPaused = !userPaused;
+    syncPauseUI();
+    resumeCountdown();
+    showToast(userPaused ? "배너 자동 넘김을 멈췄습니다. 천천히 살펴보세요." : "배너 자동 넘김을 다시 시작합니다.");
+  });
+
+  // Pause gently while hovering or focusing inside carousel
+  root.addEventListener("mouseenter", () => {
+    hoverPaused = true;
+    syncPauseUI();
+    resumeCountdown();
+  });
+  root.addEventListener("mouseleave", () => {
+    hoverPaused = false;
+    syncPauseUI();
+    resumeCountdown();
+  });
+  root.addEventListener("focusin", () => {
+    hoverPaused = true;
+    syncPauseUI();
+    resumeCountdown();
+  });
+  root.addEventListener("focusout", (e) => {
+    if (!root.contains(e.relatedTarget)) {
+      hoverPaused = false;
+      syncPauseUI();
+      resumeCountdown();
+    }
+  });
+
+  // Keyboard navigation
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goTo(current + 1);
+    }
+  });
+
+  // Smooth Touch Swipe & Pointer Drag (without interfering with CTA button clicks)
+  let dragStartX = 0;
+  let dragDeltaX = 0;
+  let isDragging = false;
+
+  viewport.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button, a")) return;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragDeltaX = 0;
+    track.classList.add("is-dragging");
+    clearTimeout(timerId);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    dragDeltaX = e.clientX - dragStartX;
+    const width = viewport.clientWidth || 1;
+    const pct = (dragDeltaX / width) * 100;
+    track.style.transform = `translate3d(calc(-${current * 100}% + ${pct}%), 0, 0)`;
+  });
+
+  const endDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    track.classList.remove("is-dragging");
+    if (dragDeltaX < -45) goTo(current + 1);
+    else if (dragDeltaX > 45) goTo(current - 1);
+    else goTo(current);
+  };
+  const cancelDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    dragDeltaX = 0;
+    track.classList.remove("is-dragging");
+    goTo(current);
+  };
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", cancelDrag);
+
+  // Banner CTA button delegation
+  track.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-banner-act]");
+    if (!btn) return;
+    const bn = HERO_BANNERS[Number(btn.dataset.bannerIdx)];
+    if (!bn) return;
+    const act = btn.dataset.bannerAct;
+    if (act === "quote") {
+      openQuoteWizard({ targetPartner: bn.partnerName });
+    } else if (act === "showroom" && bn.partnerId) {
+      openPartnerShowroomModal(bn.partnerId);
+    } else if (act === "simulator") {
+      if (state.mode !== "quote") setMode("quote");
+      document.getElementById("simulator")?.scrollIntoView({ behavior: "smooth" });
+    } else if (act === "partner-join") {
+      openPartnerJoinModal("Premium");
+    } else if (act === "membership") {
+      document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" });
+    }
+  });
+
+  // Pause when browser tab hidden or scrolled offscreen
+  document.addEventListener("visibilitychange", () => {
+    syncPauseUI();
+    resumeCountdown();
+  });
+
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        offscreenPaused = !entries[0]?.isIntersecting;
+        syncPauseUI();
+        resumeCountdown();
+      },
+      { threshold: 0.15 }
+    );
+    io.observe(root);
+  }
+
+  goTo(0);
+}
+
+function initEasyGuideBar() {
+  const wrap = document.getElementById("easyGuideBar");
+  if (!wrap) return;
+  const steps = Array.from(wrap.querySelectorAll("[data-guide-step]"));
+  if (!steps.length) return;
+
+  let activeIdx = 0;
+  let paused = false;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let progress = reduced ? 1 : 0;
-  let targetX = 0.56;
-  let targetY = 0.46;
-  let curX = 0.56;
-  let curY = 0.46;
-  let animId = null;
-
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
+  const setStep = (idx) => {
+    activeIdx = idx % steps.length;
+    steps.forEach((btn, i) => btn.classList.toggle("is-active", i === activeIdx));
   };
 
-  function draw() {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
+  steps.forEach((btn, idx) => {
+    btn.addEventListener("mouseenter", () => {
+      paused = true;
+      setStep(idx);
+    });
+    btn.addEventListener("focus", () => {
+      paused = true;
+      setStep(idx);
+    });
+    btn.addEventListener("click", () => {
+      setStep(idx);
+      if (idx === 0) {
+        document.querySelector(".categories-band")?.scrollIntoView({ behavior: "smooth" });
+        showToast("아래 9가지 분야 중 필요한 항목을 눌러보세요.");
+      } else if (idx === 1) {
+        openQuoteWizard();
+      } else if (idx === 2) {
+        openInboxModal();
+      }
+    });
+  });
 
-    const p = Math.min(1, progress);
-    const pad = 20;
+  wrap.addEventListener("mouseleave", () => {
+    paused = false;
+  });
 
-    // 1. Subtle architectural registration corners
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.52)";
-    ctx.lineWidth = 1;
-    const tick = 14 * p;
-    ctx.beginPath();
-    // Top-left
-    ctx.moveTo(pad, pad + tick);
-    ctx.lineTo(pad, pad);
-    ctx.lineTo(pad + tick, pad);
-    // Top-right
-    ctx.moveTo(w - pad - tick, pad);
-    ctx.lineTo(w - pad, pad);
-    ctx.lineTo(w - pad, pad + tick);
-    ctx.stroke();
+  if (!reduced) {
+    setInterval(() => {
+      if (!paused && !document.hidden && !wrap.classList.contains("motion-paused")) {
+        setStep(activeIdx + 1);
+      }
+    }, 3400);
+  }
+}
 
-    // 2. Precision calibration crosshair aligned to equipment center
-    const cx = w * curX;
-    const cy = h * curY;
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.28)";
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(pad, cy);
-    ctx.lineTo(pad + (w - pad * 2) * p, cy);
-    ctx.moveTo(cx, pad);
-    ctx.lineTo(cx, pad + (h - pad * 3.8) * p);
-    ctx.stroke();
-    ctx.setLineDash([]);
+function initLargeTextToggle() {
+  const btn = document.getElementById("largeTextToggleBtn");
+  const label = document.getElementById("largeTextLabel");
+  if (!btn) return;
 
-    // 3. Single calibrated vermilion reticle node
-    if (p > 0.35) {
-      const rp = Math.min(1, (p - 0.35) / 0.65);
-      ctx.beginPath();
-      ctx.arc(cx, cy, 16 * rp, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(224, 98, 52, 0.85)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(224, 98, 52, 0.98)";
-      ctx.fill();
-
-      // Dimension callout leader line
-      const lx = Math.min(w - 132, cx + 24);
-      const ly = Math.max(38, cy - 26);
-      ctx.beginPath();
-      ctx.moveTo(cx + 12, cy - 11);
-      ctx.lineTo(lx, ly);
-      ctx.lineTo(lx + 96 * rp, ly);
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.68)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-      const label = state.mode === "market" ? "VERIFIED TRADE" : "75×75 · 3.0T STEEL";
-      ctx.fillText(label, lx + 2, ly - 5);
+  const apply = (on, notify = false) => {
+    document.documentElement.classList.toggle("is-large-text", on);
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-pressed", String(on));
+    if (label) label.textContent = on ? "글자 보통" : "글자 크게";
+    safeStorage.set("fh_large_text", on);
+    if (notify) {
+      showToast(on ? "큰 글씨 모드가 켜졌습니다. 편안하게 둘러보세요." : "기본 글자 크기로 돌아왔습니다.");
     }
+  };
+
+  apply(Boolean(safeStorage.get("fh_large_text", false)), false);
+  btn.addEventListener("click", () => {
+    const next = !document.documentElement.classList.contains("is-large-text");
+    apply(next, true);
+  });
+}
+
+function initFloatingConsultDock() {
+  const dock = document.getElementById("floatingHelpDock");
+  const trigger = document.getElementById("floatingHelpTrigger");
+  const panel = document.getElementById("floatingHelpPanel");
+  const closeBtn = document.getElementById("floatingHelpClose");
+  const topBtn = document.getElementById("scrollTopBtn");
+  if (!dock || !trigger || !panel) return;
+
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+  };
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen(panel.hidden);
+  });
+  closeBtn?.addEventListener("click", () => setOpen(false));
+
+  document.addEventListener("click", (e) => {
+    if (!panel.hidden && !dock.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) {
+      setOpen(false);
+      trigger.focus();
+    }
+  });
+
+  panel.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-float-act]");
+    if (!item) return;
+    const act = item.dataset.floatAct;
+    setOpen(false);
+    if (act === "quote") {
+      openQuoteWizard();
+    } else if (act === "phone") {
+      document.getElementById("footerPhoneBtn")?.click();
+    } else if (act === "kakao") {
+      openKakaoConsultModal();
+    }
+  });
+
+  if (topBtn) {
+    const ringCircle = document.getElementById("scrollRingCircle");
+    const CIRC = 125.66;
+    const header = document.querySelector(".site-header");
+    const navLinks = Array.from(document.querySelectorAll(".main-nav__link"));
+    const spyTargets = navLinks
+      .map((a) => ({ link: a, el: document.querySelector(a.getAttribute("href")) }))
+      .filter((x) => x.el);
+
+    let scrollTicking = false;
+    const syncScrollUI = () => {
+      scrollTicking = false;
+      const y = window.scrollY;
+      topBtn.hidden = y < 420;
+      if (header) header.classList.toggle("is-scrolled", y > 16);
+
+      if (ringCircle) {
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(1, Math.max(0, y / docH));
+        ringCircle.style.strokeDashoffset = String(CIRC * (1 - pct));
+      }
+
+      if (spyTargets.length) {
+        let activeLink = null;
+        const probeY = y + 160;
+        for (const item of spyTargets) {
+          if (item.el.offsetParent !== null && item.el.offsetTop <= probeY) {
+            activeLink = item.link;
+          }
+        }
+        navLinks.forEach((a) => a.classList.toggle("is-active", a === activeLink));
+      }
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!scrollTicking) {
+          scrollTicking = true;
+          requestAnimationFrame(syncScrollUI);
+        }
+      },
+      { passive: true }
+    );
+    syncScrollUI();
+    topBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+}
+
+function initBillingToggle() {
+  const seg = document.getElementById("billingSegmented");
+  if (!seg) return;
+  const proNum = document.getElementById("proPriceNum");
+  const premNum = document.getElementById("premPriceNum");
+  const proUnit = document.getElementById("proPriceUnit");
+  const premUnit = document.getElementById("premPriceUnit");
+
+  let curPro = 4.9;
+  let curPrem = 14.9;
+
+  seg.querySelectorAll("[data-billing]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.billing;
+      seg.dataset.active = mode;
+      seg.querySelectorAll("[data-billing]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+
+      const nextPro = mode === "annual" ? 4.1 : 4.9;
+      const nextPrem = mode === "annual" ? 12.4 : 14.9;
+      animateValue(proNum, curPro, nextPro, (v) => `${v.toFixed(1)}만 원`);
+      animateValue(premNum, curPrem, nextPrem, (v) => `${v.toFixed(1)}만 원`);
+      curPro = nextPro;
+      curPrem = nextPrem;
+
+      const unitTxt = mode === "annual" ? "/ 월 (연간 · 2개월 무료)" : "/ 월 (런칭 특가)";
+      if (proUnit) proUnit.textContent = unitTxt;
+      if (premUnit) premUnit.textContent = unitTxt;
+    });
+  });
+}
+
+function initMotionSystem() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!("IntersectionObserver" in window)) return;
+
+  // Pause offscreen looping SVG/CSS animations automatically
+  const loopHosts = document.querySelectorAll(".orbit-section, .easy-guide-band, #simulator");
+  const loopObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle("motion-paused", !entry.isIntersecting);
+      });
+    },
+    { threshold: 0.05 }
+  );
+  loopHosts.forEach((el) => loopObserver.observe(el));
+
+  if (reduced) return;
+
+  // Subtle architectural pointer sheen on dark focal surfaces (fine pointers only)
+  if (window.matchMedia("(pointer: fine)").matches) {
+    document.querySelectorAll(".hero-deck__main, .brand-stage, .spotlight-card").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+      });
+    });
   }
 
-  function step() {
-    let dirty = false;
-    if (progress < 1) {
-      progress = Math.min(1, progress + 0.032);
-      dirty = true;
-    }
-    const dx = targetX - curX;
-    const dy = targetY - curY;
-    if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
-      curX += dx * 0.12;
-      curY += dy * 0.12;
-      dirty = true;
-    }
-    draw();
-    if (dirty && !reduced) {
-      animId = requestAnimationFrame(step);
+  // Progressive scroll-triggered reveal + tight staggered cascades (always visible without JS)
+  const revealTargets = document.querySelectorAll(
+    "[data-reveal], [data-stagger], .brand-showcase-section .brand-stage, .sim-grid, .samples-sheet"
+  );
+  if (!revealTargets.length) return;
+
+  revealTargets.forEach((el) => {
+    if (!el.hasAttribute("data-stagger")) el.setAttribute("data-reveal", "");
+  });
+  document.documentElement.classList.add("js-motion-ready");
+
+  const revealObserver = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-revealed");
+          obs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+  );
+
+  revealTargets.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92) {
+      el.classList.add("is-revealed");
     } else {
-      animId = null;
+      revealObserver.observe(el);
     }
-  }
+  });
+}
 
-  window.fhRecalibrateHero = (x, y, modeLabel, titleText, coordsText) => {
-    targetX = x;
-    targetY = y;
-    const ml = document.getElementById("heroStageMode");
-    const tt = document.getElementById("heroStageTitle");
-    const cc = document.getElementById("heroStageCoords");
-    if (ml && modeLabel) ml.textContent = modeLabel;
-    if (tt && titleText) tt.textContent = titleText;
-    if (cc && coordsText) cc.textContent = coordsText;
-    if (reduced) {
-      curX = targetX;
-      curY = targetY;
-      draw();
-    } else if (!animId) {
-      animId = requestAnimationFrame(step);
+// Smooth number transition for simulator readouts
+const simNumberAnims = new WeakMap();
+function animateValue(el, fromVal, toVal, formatter) {
+  if (!el) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || fromVal === toVal || !Number.isFinite(fromVal)) {
+    el.textContent = formatter(toVal);
+    return;
+  }
+  const prevRaf = simNumberAnims.get(el);
+  if (prevRaf) cancelAnimationFrame(prevRaf);
+
+  const start = performance.now();
+  const dur = 260;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = fromVal + (toVal - fromVal) * eased;
+    el.textContent = formatter(cur);
+    if (t < 1) {
+      simNumberAnims.set(el, requestAnimationFrame(step));
+    } else {
+      el.textContent = formatter(toVal);
+      simNumberAnims.delete(el);
     }
   };
-
-  window.addEventListener("resize", resize);
-  resize();
-  if (!reduced) animId = requestAnimationFrame(step);
+  simNumberAnims.set(el, requestAnimationFrame(step));
 }
 
 // ==========================================================================
@@ -315,22 +897,6 @@ function renderCategories() {
   }).join("");
 
   grid.querySelectorAll(".cat-tile").forEach((btn) => {
-    btn.addEventListener("mouseenter", () => {
-      const idx = Number(btn.dataset.catIdx);
-      const cat = CATEGORIES[idx];
-      if (window.fhRecalibrateHero && cat) {
-        const nx = 0.34 + ((idx % 5) * 0.11);
-        const ny = 0.36 + (Math.floor(idx / 5) * 0.18);
-        window.fhRecalibrateHero(
-          nx,
-          ny,
-          `CATEGORY 0${idx + 1} · ${cat.name}`,
-          `${cat.name} — ${cat.sub} 투명 비교 견적`,
-          `${state.region} · LIVE MATCH`
-        );
-      }
-    });
-
     btn.addEventListener("click", () => {
       const id = btn.dataset.catId;
       if (id === "relocate") {
@@ -342,6 +908,7 @@ function renderCategories() {
       renderCategories();
       renderCatalogCategoryPills();
       renderCatalog();
+      syncUrlState();
       const target = document.getElementById("catalog");
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -401,6 +968,9 @@ function renderOfficialStrip() {
     if (!data) return;
     currentKey = key;
     stage.dataset.theme = key;
+    stage.classList.remove("is-switching");
+    void stage.offsetWidth;
+    stage.classList.add("is-switching");
     document.getElementById("bsTitle").textContent = data.title;
     document.getElementById("bsDesc").textContent = data.desc;
     document.getElementById("bsChips").innerHTML = data.chips.map((c) => `<span class="brand-stage__chip">${c}</span>`).join("");
@@ -434,25 +1004,8 @@ function renderOfficialStrip() {
       document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-    const partner = state.partners.find((p) => p.id === data.partnerId);
-    if (partner) {
-      document.getElementById("infoModalTitle").textContent = `${partner.name} — 전시장 방문 체험 예약`;
-      document.getElementById("infoModalBody").innerHTML = `
-        <div style="padding:14px;background:var(--color-paper-2);border-radius:var(--radius-md);border:1px solid var(--color-rule);">
-          <strong>전시장 위치</strong><p style="margin-top:4px;color:var(--color-ink-2);">${partner.address}</p>
-          <strong style="display:block;margin-top:10px;">운영 안내</strong><p style="margin-top:4px;color:var(--color-ink-2);">${partner.showroomInfo}</p>
-        </div>
-        <div class="form-grid">
-          <div class="field"><label for="bsSrDate">방문 희망일</label><input type="date" id="bsSrDate"></div>
-          <div class="field"><label for="bsSrPhone">예약 확인 연락처</label><input type="tel" id="bsSrPhone" placeholder="010-0000-0000"></div>
-        </div>
-        <button type="button" class="btn btn--primary" id="bsSrConfirm">전시장 방문 예약 신청</button>
-      `;
-      openModal("infoModal");
-      document.getElementById("bsSrConfirm").addEventListener("click", () => {
-        closeAllModals();
-        showToast(`${partner.name} 전시장 방문 예약 요청이 접수되었습니다.`);
-      });
+    if (data.partnerId) {
+      openPartnerShowroomModal(data.partnerId);
     }
   });
 
@@ -526,13 +1079,23 @@ function updateSimulator() {
         ? `랙 1대 + 덤벨·원판 세트`
         : `${Math.max(4, Math.round(area * 0.36))}대 + 프리웨이트`;
 
-  // Update readout texts
+  // Update readout texts with smooth value counting
   document.getElementById("simAreaVal").textContent = `${area}평`;
   document.getElementById("simAreaSqm").textContent = `${sqm} m²`;
   document.getElementById("simBudgetVal").textContent = fmtMan(state.simBudget);
   document.getElementById("simBudgetArea").textContent = `추천 약 ${area}평`;
-  document.getElementById("simEstBudget").textContent = `약 ${fmtMan(estBudgetMan)}`;
-  document.getElementById("simEstLease").textContent = `월 ${leaseMan.toLocaleString("ko-KR")}만 원`;
+  const budgetEl = document.getElementById("simEstBudget");
+  const leaseEl = document.getElementById("simEstLease");
+  const prevBudget = Number(budgetEl?.dataset.val ?? estBudgetMan);
+  const prevLease = Number(leaseEl?.dataset.val ?? leaseMan);
+  if (budgetEl) {
+    budgetEl.dataset.val = String(estBudgetMan);
+    animateValue(budgetEl, prevBudget, estBudgetMan, (v) => `약 ${fmtMan(Math.round(v / 10) * 10)}`);
+  }
+  if (leaseEl) {
+    leaseEl.dataset.val = String(leaseMan);
+    animateValue(leaseEl, prevLease, leaseMan, (v) => `월 ${Math.round(v).toLocaleString("ko-KR")}만 원`);
+  }
   document.getElementById("simEstMachines").textContent = machines;
 
   document.getElementById("bpTitle").textContent = `${area}평 ${prof.name} 권장 동선 배치안 (시뮬레이션)`;
@@ -667,11 +1230,16 @@ function renderSampleQuotes() {
           <table class="data-table">
             <thead><tr><th>품목 구성</th><th>수량</th><th>예상 금액</th></tr></thead>
             <tbody>
-              ${sq.items.map((it) => `<tr><td>${it.name}</td><td class="mono">${it.qty}</td><td class="mono">${it.price}</td></tr>`).join("")}
+              ${sq.items.map((it) => `<tr><td>${esc(it.name)}</td><td class="mono">${esc(it.qty)}</td><td class="mono">${esc(it.price)}</td></tr>`).join("")}
             </tbody>
           </table>
         </div>
+        <div class="cost-boundary-note">
+          <span>${esc(sq.vatNote || "부가세(VAT 10%) 별도")} · ${esc(sq.extraCostNote || "1층·화물EV 기준 · 사다리차/계단 양중 실비 별도")}</span>
+          <button type="button" class="inline-link-btn" data-open-checklist>계약 전 필수 확인 5가지</button>
+        </div>
       `;
+      document.querySelector("#sampleDetailBody [data-open-checklist]")?.addEventListener("click", openContractChecklistModal);
       openModal("sampleDetailModal");
     });
   });
@@ -686,6 +1254,8 @@ function applySampleToQuote(id) {
   if (!sq) return;
   closeAllModals();
   openQuoteWizard({
+    spaceType: sq.spaceType,
+    presetCategories: sq.presetCategories,
     budget: sq.budgetTier,
     area: sq.area,
     detail: `[${sq.area} ${sq.type} 표준 예시 구성 적용]\n` + sq.items.map((i) => `- ${i.name} (${i.qty})`).join("\n")
@@ -711,37 +1281,44 @@ function matchesPartnerFilter(p) {
 
 function renderPartnerCard(p) {
   const tierClass = p.tier === "official" ? "tier-tag--official" : p.tier === "pro" ? "tier-tag--pro" : "tier-tag--basic";
+  const isNew = p.ratings?.price === "집계중";
   return `
     <article class="partner-card">
       <div>
         <div class="partner-card__head">
           <div>
-            <h3 class="partner-card__name">${p.name}</h3>
-            <div class="partner-card__loc">${p.region} · ${p.address}</div>
+            <h3 class="partner-card__name">${esc(p.name)}</h3>
+            <div class="partner-card__loc">${esc(p.region)} · ${esc(p.address)}</div>
           </div>
-          <span class="tier-tag ${tierClass}">${p.tierLabel}</span>
+          <span class="tier-tag ${tierClass}">${esc(p.tierLabel)}</span>
         </div>
 
-        <div class="partner-badges" style="margin-top:12px;">
-          ${p.s2b ? `<span class="meta-chip meta-chip--verify">S2B·후불 가능</span>` : ""}
+        <div class="partner-creds" style="margin-top:12px;">
+          <span>✓ ${esc(p.bizYears || "사업자 검수 완료")}</span>
+          <span>✓ ${esc(p.asSla || "A/S 지원")}</span>
+        </div>
+
+        <div class="partner-badges" style="margin-top:10px;">
+          ${p.s2b ? `<span class="meta-chip meta-chip--verify">관공서·학교(S2B)</span>` : ""}
           ${p.showroom ? `<span class="meta-chip meta-chip--verify">전시장 체험 가능</span>` : ""}
-          ${p.tags.filter((t) => !t.includes("S2B") && !t.includes("전시장")).slice(0, 2).map((t) => `<span class="meta-chip">${t}</span>`).join("")}
+          ${p.tags.filter((t) => !t.includes("S2B") && !t.includes("전시장")).slice(0, 2).map((t) => `<span class="meta-chip">${esc(t)}</span>`).join("")}
         </div>
 
-        <p class="partner-card__desc" style="margin-top:12px;">${p.desc}</p>
+        <p class="partner-card__desc" style="margin-top:12px;">${esc(p.desc)}</p>
       </div>
 
       <div>
         <div class="partner-ratings">
-          <div class="rating-cell"><span class="rating-cell__k">가격 투명도</span><span class="rating-cell__v">${p.ratings.price}</span></div>
-          <div class="rating-cell"><span class="rating-cell__k">설치 · 배송</span><span class="rating-cell__v">${p.ratings.install}</span></div>
-          <div class="rating-cell"><span class="rating-cell__k">사후 A/S</span><span class="rating-cell__v">${p.ratings.as}</span></div>
+          <div class="rating-cell"><span class="rating-cell__k">가격 투명도</span><span class="rating-cell__v">${esc(p.ratings.price)}</span></div>
+          <div class="rating-cell"><span class="rating-cell__k">설치 · 배송</span><span class="rating-cell__v">${esc(p.ratings.install)}</span></div>
+          <div class="rating-cell"><span class="rating-cell__k">${isNew ? "신규 등록" : "사후 A/S"}</span><span class="rating-cell__v">${esc(p.ratings.as)}</span></div>
         </div>
 
         <div class="partner-card__actions" style="margin-top:14px;">
-          <button type="button" class="btn btn--primary btn--sm" data-p-quote="${p.id}">1:1 견적 요청</button>
-          ${p.showroom ? `<button type="button" class="btn btn--secondary btn--sm" data-p-showroom="${p.id}">전시장 예약</button>` : ""}
-          <button type="button" class="btn btn--ghost btn--sm" data-p-copy="${p.id}">홍보 링크</button>
+          <button type="button" class="btn btn--primary btn--sm" data-p-quote="${esc(p.id)}">1:1 견적 요청</button>
+          <button type="button" class="btn btn--secondary btn--sm" data-p-dossier="${esc(p.id)}">검증 정보</button>
+          ${p.showroom ? `<button type="button" class="btn btn--secondary btn--sm" data-p-showroom="${esc(p.id)}">전시장 예약</button>` : ""}
+          <button type="button" class="btn btn--ghost btn--sm" data-p-copy="${esc(p.id)}">홍보 링크</button>
         </div>
       </div>
     </article>
@@ -765,44 +1342,39 @@ function renderPartners() {
 
   localEl.innerHTML = localList.length
     ? localList.map(renderPartnerCard).join("")
-    : `<div style="grid-column:1/-1;padding:24px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);">현재 필터에 해당하는 ${state.region} 권역 파트너가 없습니다. 아래 전국 납품 추천 파트너를 확인하거나 필터를 초기화해 보세요.</div>`;
+    : `<div style="grid-column:1/-1;padding:24px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><span>현재 조건에 해당하는 ${esc(state.region)} 권역 파트너가 없습니다. 아래 전국 추천 파트너를 확인하거나 필터를 초기화해 보세요.</span><button type="button" class="btn btn--secondary btn--sm" data-reset-partners>전체 파트너 보기</button></div>`;
 
   natEl.innerHTML = nationalList.length
     ? nationalList.map(renderPartnerCard).join("")
-    : `<div style="grid-column:1/-1;padding:24px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);">검색 조건에 맞는 전국 추천 파트너가 없습니다.</div>`;
+    : `<div style="grid-column:1/-1;padding:24px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><span>검색 조건에 맞는 전국 추천 파트너가 없습니다.</span><button type="button" class="btn btn--secondary btn--sm" data-reset-partners>검색·필터 초기화</button></div>`;
 
   [localEl, natEl].forEach((container) => {
-    container.querySelectorAll("[data-p-quote]").forEach((btn) => {
+    container.querySelectorAll("[data-reset-partners]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const p = state.partners.find((x) => x.id === btn.dataset.pQuote);
-        if (p) openQuoteWizard({ targetPartner: p.name });
+        state.partnerFilter = "all";
+        state.searchQuery = "";
+        const si = document.getElementById("globalSearchInput");
+        if (si) si.value = "";
+        document.querySelectorAll("#partnerFilterPills [data-pfilter]").forEach((b) => b.classList.toggle("is-active", b.dataset.pfilter === "all"));
+        renderPartners();
+        renderCatalog();
+        syncUrlState();
       });
     });
 
-    container.querySelectorAll("[data-p-showroom]").forEach((btn) => {
+    container.querySelectorAll("[data-p-quote]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const p = state.partners.find((x) => x.id === btn.dataset.pShowroom);
-        if (!p) return;
-        document.getElementById("infoModalTitle").textContent = `${p.name} — 전시장 방문 체험 예약`;
-        document.getElementById("infoModalBody").innerHTML = `
-          <div style="padding:14px;background:var(--color-paper);border-radius:var(--radius-md);border:1px solid var(--color-rule);">
-            <strong>전시장 위치</strong>
-            <p style="margin-top:4px;color:var(--color-ink-2);">${p.address}</p>
-            <strong style="display:block;margin-top:10px;">운영 안내</strong>
-            <p style="margin-top:4px;color:var(--color-ink-2);">${p.showroomInfo}</p>
-          </div>
-          <div class="form-grid">
-            <div class="field"><label for="srDate">방문 희망일</label><input type="date" id="srDate"></div>
-            <div class="field"><label for="srPhone">예약 확인 연락처</label><input type="tel" id="srPhone" placeholder="010-0000-0000"></div>
-          </div>
-          <button type="button" class="btn btn--primary" id="srConfirmBtn">전시장 방문 예약 신청</button>
-        `;
-        openModal("infoModal");
-        document.getElementById("srConfirmBtn").addEventListener("click", () => {
-          closeAllModals();
-          showToast(`${p.name} 전시장 방문 예약 요청이 접수되었습니다. (체험 모드)`);
-        });
+        const p = state.partners.find((x) => x.id === btn.dataset.pQuote);
+        if (p) openQuoteWizard({ targetPartner: p.name, presetCategories: p.categories.slice(0, 2) });
       });
+    });
+
+    container.querySelectorAll("[data-p-dossier]").forEach((btn) => {
+      btn.addEventListener("click", () => openPartnerDossierModal(btn.dataset.pDossier));
+    });
+
+    container.querySelectorAll("[data-p-showroom]").forEach((btn) => {
+      btn.addEventListener("click", () => openPartnerShowroomModal(btn.dataset.pShowroom));
     });
 
     container.querySelectorAll("[data-p-copy]").forEach((btn) => {
@@ -810,8 +1382,7 @@ function renderPartners() {
         const p = state.partners.find((x) => x.id === btn.dataset.pCopy);
         if (!p) return;
         const url = `${location.origin}${location.pathname}?partner=${encodeURIComponent(p.id)}`;
-        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-        showToast(`${p.name} 전용 홍보 링크가 복사되었습니다.`);
+        copyPlainText(url, `${p.name} 전용 홍보 링크가 복사되었습니다.`);
       });
     });
   });
@@ -823,7 +1394,7 @@ function renderPartners() {
 function renderCatalogCategoryPills() {
   const el = document.getElementById("catalogCategoryPills");
   if (!el) return;
-  const pills = [{ id: "all", name: "전체 분야" }, ...CATEGORIES.filter((c) => c.id !== "relocate" && c.id !== "lease")];
+  const pills = [{ id: "all", name: "전체 분야" }, ...CATEGORIES.filter((c) => c.id !== "relocate")];
   el.innerHTML = pills
     .map((c) => `<button type="button" class="chip-btn ${state.activeCategory === c.id ? "is-active" : ""}" data-ccat="${c.id}">${c.name}</button>`)
     .join("");
@@ -833,6 +1404,7 @@ function renderCatalogCategoryPills() {
       renderCategories();
       renderCatalogCategoryPills();
       renderCatalog();
+      syncUrlState();
     });
   });
 }
@@ -843,7 +1415,11 @@ function renderCatalog() {
 
   const q = state.searchQuery.trim().toLowerCase();
   const list = PRODUCTS.filter((prd) => {
-    if (state.activeCategory !== "all" && prd.cat !== state.activeCategory) return false;
+    if (state.activeCategory === "lease") {
+      if (!prd.leaseMonthly) return false;
+    } else if (state.activeCategory !== "all" && prd.cat !== state.activeCategory) {
+      return false;
+    }
     if (q) {
       const hay = `${prd.name} ${prd.brand} ${prd.catLabel} ${Object.values(prd.specs).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -852,7 +1428,18 @@ function renderCatalog() {
   });
 
   if (!list.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);">해당 조건의 기구·자재가 없습니다. 전체 분야로 보거나 1분 맞춤 견적으로 직접 요청해 보세요.</div>`;
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><span>해당 조건의 기구·자재가 없습니다. 전체 분야로 보거나 1분 맞춤 견적으로 직접 요청해 보세요.</span><button type="button" class="btn btn--secondary btn--sm" data-reset-catalog>전체 분야 보기</button></div>`;
+    grid.querySelector("[data-reset-catalog]")?.addEventListener("click", () => {
+      state.activeCategory = "all";
+      state.searchQuery = "";
+      const si = document.getElementById("globalSearchInput");
+      if (si) si.value = "";
+      renderCategories();
+      renderCatalogCategoryPills();
+      renderCatalog();
+      renderPartners();
+      syncUrlState();
+    });
     return;
   }
 
@@ -864,11 +1451,11 @@ function renderCatalog() {
         <div>
           <div class="product-card__top">
             <div>
-              <div class="product-card__cat">${prd.catLabel}</div>
-              <h3 class="product-card__title" style="margin-top:4px;">${prd.name}</h3>
-              <div class="product-card__brand">${prd.brand}</div>
+              <div class="product-card__cat">${esc(prd.catLabel)}</div>
+              <h3 class="product-card__title" style="margin-top:4px;">${esc(prd.name)}</h3>
+              <div class="product-card__brand">${esc(prd.brand)}</div>
             </div>
-            <button type="button" class="heart-btn ${liked ? "is-liked" : ""}" data-wish-id="${prd.id}" aria-label="찜하기 토글" aria-pressed="${liked}">
+            <button type="button" class="heart-btn ${liked ? "is-liked" : ""}" data-wish-id="${esc(prd.id)}" aria-label="찜하기 토글" aria-pressed="${liked}">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7.5-4.8-9.3-9.2C1.2 7.7 3.7 4.5 7.2 4.5c2 0 3.7 1.1 4.8 2.7 1.1-1.6 2.8-2.7 4.8-2.7 3.5 0 6 3.2 4.5 6.8-1.8 4.4-9.3 9.2-9.3 9.2Z"/></svg>
             </button>
           </div>
@@ -884,18 +1471,19 @@ function renderCatalog() {
               <span>+</span>
             </summary>
             <dl class="spec-dl">
-              ${Object.entries(prd.specs).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}
-              <dt>배송 · 설치</dt><dd>${prd.shipping}</dd>
-              <dt>보증 기간</dt><dd>${prd.warranty}</dd>
+              ${Object.entries(prd.specs).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}
+              <dt>배송 · 설치</dt><dd>${esc(prd.shipping)}</dd>
+              <dt>보증 기간</dt><dd>${esc(prd.warranty)}</dd>
+              <dt>비용 기준</dt><dd>VAT 별도 · 사다리차/양중 별도</dd>
             </dl>
           </details>
         </div>
 
         <div class="product-card__actions">
-          <button type="button" class="btn ${compared ? "btn--signal" : "btn--secondary"} btn--sm" data-compare-id="${prd.id}">
+          <button type="button" class="btn ${compared ? "btn--signal" : "btn--secondary"} btn--sm" data-compare-id="${esc(prd.id)}">
             ${compared ? "비교함 담김 ✓" : "비교함 담기"}
           </button>
-          <button type="button" class="btn btn--primary btn--sm" data-prd-quote="${prd.id}">견적 요청</button>
+          <button type="button" class="btn btn--primary btn--sm" data-prd-quote="${esc(prd.id)}">견적 요청</button>
         </div>
       </article>
     `;
@@ -944,7 +1532,9 @@ function renderCompareTray() {
   const itemsEl = document.getElementById("compareTrayItems");
   if (!tray || !itemsEl) return;
 
-  if (state.compareIds.length === 0) {
+  const shouldOpen = state.compareIds.length > 0 && state.mode === "quote";
+  document.body.classList.toggle("has-compare-tray", shouldOpen);
+  if (!shouldOpen) {
     tray.classList.remove("is-open");
     return;
   }
@@ -955,7 +1545,7 @@ function renderCompareTray() {
       .map((id) => {
         const p = PRODUCTS.find((x) => x.id === id);
         return p
-          ? `<span class="compare-pill">${p.name.slice(0, 14)}… <button type="button" data-rm-cmp="${id}" aria-label="제거">✕</button></span>`
+          ? `<span class="compare-pill">${esc(p.name.slice(0, 14))}… <button type="button" data-rm-cmp="${esc(id)}" aria-label="${esc(p.name)} 제거">✕</button></span>`
           : "";
       })
       .join("");
@@ -974,19 +1564,21 @@ function openCompareModal() {
         <thead>
           <tr>
             <th>비교 항목</th>
-            ${list.map((p) => `<th>${p.name}<div style="font-size:0.78rem;font-weight:500;color:var(--color-muted);">${p.brand}</div></th>`).join("")}
+            ${list.map((p) => `<th>${esc(p.name)}<div style="font-size:0.78rem;font-weight:500;color:var(--color-muted);">${esc(p.brand)}</div></th>`).join("")}
           </tr>
         </thead>
         <tbody>
-          <tr><th>기준 단가</th>${list.map((p) => `<td class="mono" style="font-weight:800;">${fmtWon(p.price)}</td>`).join("")}</tr>
+          <tr><th>기준 단가 (VAT 별도)</th>${list.map((p) => `<td class="mono" style="font-weight:800;">${fmtWon(p.price)}</td>`).join("")}</tr>
           <tr><th>48개월 리스 월 예상</th>${list.map((p) => `<td class="mono" style="color:var(--color-verify);font-weight:700;">${p.leaseMonthly ? `월 ${fmtWon(p.leaseMonthly)}` : "일시불·시공"}</td>`).join("")}</tr>
-          <tr><th>배송 · 설치비 조건</th>${list.map((p) => `<td>${p.shipping}</td>`).join("")}</tr>
-          <tr><th>보증 · A/S</th>${list.map((p) => `<td>${p.warranty}</td>`).join("")}</tr>
-          <tr><th>핵심 규격</th>${list.map((p) => `<td>${Object.entries(p.specs).map(([k, v]) => `<div><strong>${k}:</strong> ${v}</div>`).join("")}</td>`).join("")}</tr>
+          <tr><th>배송 · 설치비 조건</th>${list.map((p) => `<td>${esc(p.shipping)}</td>`).join("")}</tr>
+          <tr><th>보증 · A/S</th>${list.map((p) => `<td>${esc(p.warranty)}</td>`).join("")}</tr>
+          <tr><th>핵심 규격</th>${list.map((p) => `<td>${Object.entries(p.specs).map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join("")}</td>`).join("")}</tr>
         </tbody>
       </table>
     </div>
   `;
+  const bundleBtn = document.getElementById("compareBundleQuoteBtn");
+  if (bundleBtn) bundleBtn.textContent = `비교한 ${list.length}개 모델 일괄 견적 요청`;
   openModal("compareModal");
 }
 
@@ -999,7 +1591,11 @@ function renderMarket() {
 
   const q = state.searchQuery.trim().toLowerCase();
   const list = state.marketItems.filter((item) => {
-    if (state.marketFilter !== "all" && !item.filter.includes(state.marketFilter)) return false;
+    if (state.marketFilter === "under10") {
+      if (item.price > 100000) return false;
+    } else if (state.marketFilter !== "all" && !item.filter.includes(state.marketFilter)) {
+      return false;
+    }
     if (q) {
       const hay = `${item.title} ${item.region} ${item.sellerName} ${item.desc} ${item.transport}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -1010,7 +1606,15 @@ function renderMarket() {
   document.getElementById("marketResultCount").textContent = `${list.length}건 표시 중`;
 
   if (!list.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);">조건에 맞는 장터 매물이 없습니다. 키워드 알림을 등록해 두시면 새 매물 등록 시 안내해 드립니다.</div>`;
+    grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;border:1px dashed var(--color-rule-strong);border-radius:var(--radius-md);color:var(--color-ink-2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><span>조건에 맞는 장터 매물이 없습니다. 키워드 알림을 등록하거나 전체 매물을 확인해 보세요.</span><button type="button" class="btn btn--secondary btn--sm" data-reset-market>전체 매물 보기</button></div>`;
+    grid.querySelector("[data-reset-market]")?.addEventListener("click", () => {
+      state.marketFilter = "all";
+      state.searchQuery = "";
+      const si = document.getElementById("globalSearchInput");
+      if (si) si.value = "";
+      document.querySelectorAll("#marketFilterPills [data-mfilter]").forEach((b) => b.classList.toggle("is-active", b.dataset.mfilter === "all"));
+      renderMarket();
+    });
     return;
   }
 
@@ -1021,26 +1625,26 @@ function renderMarket() {
       <article class="market-card">
         <div>
           <div class="market-card__thumb">
-            <img src="${item.img}" alt="${item.title}" loading="lazy">
-            <span class="market-status ${statusCls}">${item.status}</span>
+            <img src="${safeImgSrc(item.img)}" alt="${esc(item.title)}" loading="lazy">
+            <span class="market-status ${statusCls}">${esc(item.status)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:12px;">
             <div>
-              <div style="font-size:0.78rem;font-weight:700;color:var(--color-muted);">${item.region} · ${item.sellerType}</div>
-              <h3 style="font-size:1rem;line-height:1.35;margin-top:2px;">${item.title}</h3>
+              <div style="font-size:0.78rem;font-weight:700;color:var(--color-muted);">${esc(item.region)} · ${esc(item.sellerType)}</div>
+              <h3 style="font-size:1rem;line-height:1.35;margin-top:2px;">${esc(item.title)}</h3>
             </div>
-            <button type="button" class="heart-btn ${liked ? "is-liked" : ""}" data-wish-id="${item.id}" aria-label="찜하기 토글">
+            <button type="button" class="heart-btn ${liked ? "is-liked" : ""}" data-wish-id="${esc(item.id)}" aria-label="찜하기 토글" aria-pressed="${liked}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7.5-4.8-9.3-9.2C1.2 7.7 3.7 4.5 7.2 4.5c2 0 3.7 1.1 4.8 2.7 1.1-1.6 2.8-2.7 4.8-2.7 3.5 0 6 3.2 4.5 6.8-1.8 4.4-9.3 9.2-9.3 9.2Z"/></svg>
             </button>
           </div>
           <div class="market-card__price" style="margin-top:8px;">${fmtWon(item.price)}</div>
           <div class="market-card__tags" style="margin-top:8px;">
-            <span class="meta-chip">${item.transport}</span>
+            <span class="meta-chip">${esc(item.transport)}</span>
             ${item.safePay ? `<span class="meta-chip meta-chip--verify">안전결제</span>` : ""}
             ${item.taxInvoice ? `<span class="meta-chip">세금계산서</span>` : ""}
           </div>
         </div>
-        <button type="button" class="btn btn--secondary btn--sm" data-mk-detail="${item.id}" style="width:100%;">상세 · 안전결제 계산</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-mk-detail="${esc(item.id)}" style="width:100%;">상세 · 안전결제 계산</button>
       </article>
     `;
   }).join("");
@@ -1063,19 +1667,19 @@ function openMarketDetail(id) {
   document.getElementById("marketDetailTitle").textContent = item.title;
   document.getElementById("marketDetailBody").innerHTML = `
     <div style="border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--color-rule);height:210px;">
-      <img src="${item.img}" alt="${item.title}" style="width:100%;height:100%;object-fit:cover;">
+      <img src="${safeImgSrc(item.img)}" alt="${esc(item.title)}" style="width:100%;height:100%;object-fit:cover;">
     </div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
       <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;">${fmtWon(item.price)}</div>
-      <div style="font-size:0.875rem;color:var(--color-ink-2);">${item.sellerName} · 매너 ${item.manner} · ${item.region}</div>
+      <div style="font-size:0.875rem;color:var(--color-ink-2);">${esc(item.sellerName)} · 매너 ${esc(item.manner)} · ${esc(item.region)}</div>
     </div>
     <div class="market-card__tags">
-      <span class="meta-chip">${item.year}</span>
-      <span class="meta-chip">${item.transport}</span>
+      <span class="meta-chip">${esc(item.year)}</span>
+      <span class="meta-chip">${esc(item.transport)}</span>
       ${item.taxInvoice ? `<span class="meta-chip meta-chip--verify">세금계산서 가능</span>` : ""}
       ${item.bulkDiscount ? `<span class="meta-chip">일괄 구매 할인</span>` : ""}
     </div>
-    <p style="font-size:0.95rem;color:var(--color-ink-2);line-height:1.6;">${item.desc}</p>
+    <p style="font-size:0.95rem;color:var(--color-ink-2);line-height:1.6;">${esc(item.desc)}</p>
     <div style="padding:14px 16px;border-radius:var(--radius-md);background:var(--color-paper);border:1px solid var(--color-rule);">
       <div style="font-size:0.875rem;font-weight:800;margin-bottom:6px;">안전결제 3% 에스크로 투명 계산</div>
       <div style="display:flex;justify-content:space-between;font-size:0.9rem;"><span>상품 금액</span><strong class="mono">${fmtWon(item.price)}</strong></div>
@@ -1111,8 +1715,8 @@ function renderMySalesModal() {
     <div style="padding:16px;border:1px solid var(--color-rule);border-radius:var(--radius-md);display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
         <div>
-          <span class="meta-chip" style="margin-right:6px;">${item.status}</span>
-          <strong>${item.title}</strong>
+          <span class="meta-chip" style="margin-right:6px;">${esc(item.status)}</span>
+          <strong>${esc(item.title)}</strong>
           <div class="mono" style="font-size:1.1rem;font-weight:800;margin-top:4px;">${fmtWon(item.price)}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1186,6 +1790,8 @@ function renderMySalesModal() {
       const id = b.dataset.saleDel;
       state.marketItems = state.marketItems.filter((x) => x.id !== id);
       state.mySalesIds = state.mySalesIds.filter((x) => x !== id);
+      state.wishlist.delete(id);
+      updateBadges();
       renderMarket();
       renderMySalesModal();
       showToast("매물이 삭제되었습니다.");
@@ -1221,6 +1827,8 @@ function updateBadges(pop = false) {
     }
   }
   if (ib) ib.textContent = String(state.inboxQuotes.length);
+  const mib = document.getElementById("mobileInboxBadge");
+  if (mib) mib.textContent = String(state.inboxQuotes.length);
   const pl = document.getElementById("partnerLeadBadge");
   if (pl) pl.textContent = String(state.leads.filter((l) => l.status === "대기중").length);
 }
@@ -1229,25 +1837,30 @@ function openWishlistDrawer() {
   const items = [];
   state.wishlist.forEach((id) => {
     const p = PRODUCTS.find((x) => x.id === id);
-    if (p) items.push({ id: p.id, kind: "기구 스펙", title: p.name, price: fmtWon(p.price), sub: p.brand });
+    if (p) items.push({ id: p.id, cat: p.cat, rawPrice: p.price, kind: "기구 스펙", title: p.name, price: fmtWon(p.price), sub: p.brand });
     const m = state.marketItems.find((x) => x.id === id);
-    if (m) items.push({ id: m.id, kind: "장터 매물", title: m.title, price: fmtWon(m.price), sub: `${m.region} · ${m.status}` });
+    if (m) items.push({ id: m.id, cat: "used", rawPrice: m.price, kind: "장터 매물", title: m.title, price: fmtWon(m.price), sub: `${m.region} · ${m.status}` });
   });
 
   const html = items.length
-    ? items.map((it) => `
-        <div style="padding:14px;border:1px solid var(--color-rule);border-radius:var(--radius-md);display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="meta-chip">${it.kind}</span>
-            <button type="button" class="nav-text-btn" style="height:28px;font-size:0.8rem;" data-rm-wish="${it.id}">삭제</button>
+    ? `
+      <div style="display:grid;gap:12px;">
+        ${items.map((it) => `
+          <div style="padding:14px;border:1px solid var(--color-rule);border-radius:var(--radius-md);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="meta-chip">${esc(it.kind)}</span>
+              <button type="button" class="nav-text-btn" style="height:32px;font-size:0.82rem;" data-rm-wish="${esc(it.id)}">삭제</button>
+            </div>
+            <strong>${esc(it.title)}</strong>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-size:0.84rem;color:var(--color-muted);">${esc(it.sub)}</span>
+              <strong class="mono">${esc(it.price)}</strong>
+            </div>
           </div>
-          <strong>${it.title}</strong>
-          <div style="display:flex;justify-content:space-between;align-items:baseline;">
-            <span style="font-size:0.84rem;color:var(--color-muted);">${it.sub}</span>
-            <strong class="mono">${it.price}</strong>
-          </div>
-        </div>
-      `).join("")
+        `).join("")}
+      </div>
+      <button type="button" class="btn btn--primary" id="wishBundleQuoteBtn" style="width:100%;margin-top:8px;">찜한 ${items.length}건 일괄 비교 견적 요청</button>
+    `
     : `<p style="color:var(--color-ink-2);">아직 찜한 기구나 장터 매물이 없습니다. 마음에 드는 항목의 하트를 눌러 모아보세요.</p>`;
 
   openDrawer(`찜목록 (${items.length})`, html);
@@ -1260,16 +1873,55 @@ function openWishlistDrawer() {
       openWishlistDrawer();
     });
   });
+  document.getElementById("wishBundleQuoteBtn")?.addEventListener("click", () => {
+    const cats = Array.from(new Set(items.map((x) => x.cat).filter(Boolean)));
+    const sumMan = Math.round(items.reduce((acc, x) => acc + (x.rawPrice || 0), 0) / 10000);
+    closeDrawer(false);
+    openQuoteWizard({
+      presetCategories: cats.length ? cats : ["new"],
+      budget: sumMan > 0 ? mapBudgetToTier(sumMan) : undefined,
+      detail: `[찜목록 ${items.length}건 일괄 견적 요청]\n` + items.map((x) => `- ${x.title} (${x.price})`).join("\n")
+    });
+  });
 }
 
 // ==========================================================================
 // 4-STEP 1-MINUTE QUOTE WIZARD + QUOTE INBOX
 // ==========================================================================
+function updateQuoteMatchCounter() {
+  const el = document.getElementById("quoteMatchCounter");
+  if (!el) return;
+  const region = document.getElementById("qRegion")?.value || state.region;
+  const space = document.getElementById("qSpaceType")?.value || "";
+  const cats = Array.from(document.querySelectorAll('#quoteCategoryChecks input[name="qCat"]:checked')).map((i) => i.value);
+  const needS2b = space.includes("관공서") || Array.from(document.querySelectorAll('#quoteWizardForm input[name="qOpt"]:checked')).some((i) => i.value.includes("S2B"));
+
+  const matched = state.partners.filter((p) => {
+    if (needS2b && !p.s2b) return false;
+    if (cats.length && !cats.some((c) => p.categories.includes(c))) return false;
+    return p.region === region || p.nationwide;
+  });
+  const localN = matched.filter((p) => p.region === region).length;
+  const natN = matched.filter((p) => p.region !== region).length;
+  el.textContent = `현재 조건 매칭 가능: ${region} ${localN}곳 + 전국 추천 ${natN}곳`;
+}
+
+function toggleQuoteBranches() {
+  const checked = Array.from(document.querySelectorAll('#quoteCategoryChecks input[name="qCat"]:checked')).map((i) => i.value);
+  const relocBox = document.getElementById("relocateBranchBox");
+  if (relocBox) relocBox.hidden = !checked.includes("relocate");
+
+  const space = document.getElementById("qSpaceType")?.value || "";
+  const s2bOpt = Array.from(document.querySelectorAll('#quoteWizardForm input[name="qOpt"]:checked')).some((i) => i.value.includes("S2B"));
+  const s2bBox = document.getElementById("s2bBranchBox");
+  if (s2bBox) s2bBox.hidden = !(space.includes("관공서") || s2bOpt);
+  updateQuoteMatchCounter();
+}
+
 function openQuoteWizard(opts = {}) {
-  state.quoteStep = 1;
+  state.quoteStep = opts.startStep || 1;
   const saved = safeStorage.get("fh_quote_draft", {});
 
-  // Populate categories
   const catWrap = document.getElementById("quoteCategoryChecks");
   const presetCats = opts.presetCategories || saved.categories || ["new"];
   catWrap.innerHTML = CATEGORIES.map((c) => `
@@ -1279,26 +1931,26 @@ function openQuoteWizard(opts = {}) {
     </label>
   `).join("");
 
-  const toggleReloc = () => {
-    const checked = Array.from(catWrap.querySelectorAll('input[name="qCat"]:checked')).map((i) => i.value);
-    document.getElementById("relocateBranchBox").hidden = !checked.includes("relocate");
-  };
   catWrap.querySelectorAll('input[name="qCat"]').forEach((cb) => cb.addEventListener("change", () => {
-    toggleReloc();
+    toggleQuoteBranches();
     saveQuoteDraft();
   }));
-  toggleReloc();
 
-  document.getElementById("qRegion").value = opts.region || state.region;
+  document.getElementById("qRegion").value = opts.region || saved.region || state.region;
+  if (opts.spaceType) document.getElementById("qSpaceType").value = opts.spaceType;
+  else if (saved.spaceType) document.getElementById("qSpaceType").value = saved.spaceType;
   if (opts.budget) document.getElementById("qBudget").value = opts.budget;
   else if (saved.budget) document.getElementById("qBudget").value = saved.budget;
 
   document.getElementById("qArea").value = opts.area || saved.area || "";
   document.getElementById("qTargetPartner").value = opts.targetPartner || "";
+  if (saved.floor) document.getElementById("qFloor").value = saved.floor;
+  if (saved.elevator) document.getElementById("qElevator").value = saved.elevator;
   document.getElementById("qDetail").value = opts.detail || saved.detail || "";
   if (saved.name) document.getElementById("qName").value = saved.name;
   if (saved.phone) document.getElementById("qPhone").value = saved.phone;
 
+  toggleQuoteBranches();
   syncQuoteStepUI();
   openModal("quoteModal");
 }
@@ -1307,8 +1959,12 @@ function saveQuoteDraft() {
   const categories = Array.from(document.querySelectorAll('#quoteCategoryChecks input[name="qCat"]:checked')).map((i) => i.value);
   safeStorage.set("fh_quote_draft", {
     categories,
+    region: document.getElementById("qRegion")?.value || state.region,
+    spaceType: document.getElementById("qSpaceType")?.value || "",
     budget: document.getElementById("qBudget")?.value || "",
     area: document.getElementById("qArea")?.value || "",
+    floor: document.getElementById("qFloor")?.value || "",
+    elevator: document.getElementById("qElevator")?.value || "",
     detail: document.getElementById("qDetail")?.value || "",
     name: document.getElementById("qName")?.value || "",
     phone: document.getElementById("qPhone")?.value || ""
@@ -1322,7 +1978,10 @@ function syncQuoteStepUI() {
   });
   const bars = document.querySelectorAll("#quoteStepBar .wizard-step");
   bars.forEach((b, i) => {
-    b.className = "wizard-step" + (i + 1 < s ? " is-done" : i + 1 === s ? " is-current" : "");
+    const stepNum = i + 1;
+    b.className = "wizard-step" + (stepNum < s ? " is-done" : stepNum === s ? " is-current" : "");
+    if (stepNum === s) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
   });
   document.getElementById("quotePrevBtn").hidden = s === 1;
   document.getElementById("quoteNextBtn").hidden = s === 4;
@@ -1331,6 +1990,14 @@ function syncQuoteStepUI() {
 }
 
 function submitQuoteWizard() {
+  const cats = Array.from(document.querySelectorAll('#quoteCategoryChecks input[name="qCat"]:checked')).map((i) => i.value);
+  if (!cats.length) {
+    state.quoteStep = 1;
+    syncQuoteStepUI();
+    showToast("필요한 분야를 최소 1개 이상 선택해 주세요.");
+    return;
+  }
+
   const name = document.getElementById("qName").value.trim();
   const phone = document.getElementById("qPhone").value.trim();
   const consent = document.getElementById("qConsent").checked;
@@ -1340,8 +2007,8 @@ function submitQuoteWizard() {
     document.getElementById("qName").focus();
     return;
   }
-  if (!phone) {
-    showToast("알림톡 수신 번호를 입력해 주세요.");
+  if (!/^01[0-9]-?\d{3,4}-?\d{4}$/.test(phone)) {
+    showToast("휴대폰 번호 형식을 확인해 주세요. (예: 010-1234-5678)");
     document.getElementById("qPhone").focus();
     return;
   }
@@ -1356,96 +2023,108 @@ function submitQuoteWizard() {
   const budget = document.getElementById("qBudget").value;
   const area = document.getElementById("qArea").value.trim() || "규모 협의";
   const target = document.getElementById("qTargetPartner").value.trim();
+  const floor = document.getElementById("qFloor").value.trim();
+  const elevator = document.getElementById("qElevator").value;
+  const opts = Array.from(document.querySelectorAll('#quoteWizardForm input[name="qOpt"]:checked')).map((i) => i.value);
+  const s2bDocs = Array.from(document.querySelectorAll('#quoteWizardForm input[name="qS2bDoc"]:checked')).map((i) => i.value);
+  const needS2b = space.includes("관공서") || opts.some((o) => o.includes("S2B")) || s2bDocs.length > 0;
+
+  // Match real partners from state.partners
+  const pool = state.partners.filter((p) => {
+    if (needS2b && !p.s2b) return false;
+    return (p.region === region || p.nationwide) && cats.some((c) => p.categories.includes(c));
+  });
+  const picked = (pool.length >= 2 ? pool : state.partners).slice(0, 3);
+  const siteNote = [floor ? `${floor}` : null, elevator, opts.length ? opts.join("·") : null, s2bDocs.length ? s2bDocs.join("·") : null]
+    .filter(Boolean)
+    .join(" / ");
+
+  const responses = picked.map((p, idx) => ({
+    partner: idx === 0 && target ? target : p.name,
+    tier: p.tierLabel,
+    price: idx === 0
+      ? (budget === "1,000만원 미만" ? "840만 원 (예시)" : budget === "1억원 이상" ? "1억 1,400만 원 (예시)" : "표준 비교가 산출 완료")
+      : idx === 1 ? "맞춤 제안가 도착 (상세 협의)" : "예산 절감 혼합 제안가",
+    lease: p.categories.includes("lease") ? "48개월 리스 분납 가능" : "세금계산서·카드/이체",
+    leadTime: p.installMode || "계약 후 7~14일 이내 설치",
+    warranty: p.asSla || "프레임 5년 · 소모품 1년",
+    note: `${siteNote ? `[현장 반영: ${siteNote}] ` : ""}${p.desc.slice(0, 56)}…`,
+    revealed: false,
+    safePhone: `0507-1${380 + idx * 47}-${2201 + idx * 319}`
+  }));
 
   state.inboxQuotes.unshift({
     id: `qt-${Date.now()}`,
-    createdAt: "방금 도착 · 선착순 매칭 완료",
+    createdAt: "방금 도착 · 조건 맞춤 매칭 완료",
     summary: `${region} · ${area} ${space} · ${budget}${target ? ` · 지정: ${target}` : ""}`,
-    responses: [
-      {
-        partner: target || "동화스포츠 직영 공식관",
-        tier: "공식 파트너",
-        price: budget === "1,000만원 미만" ? "840만 원" : budget === "1억원 이상" ? "1억 1,400만 원" : "견적서 산출 완료 (예시)",
-        lease: "48개월 리스 분납 가능",
-        leadTime: "계약 후 7~12일 직배송·설치",
-        warranty: "프레임 5년 · 소모품 1년",
-        note: "요청하신 현장 층수 및 엘리베이터 조건 반영 완료. 3D 도면 시안 포함.",
-        revealed: false,
-        safePhone: "0507-1384-2201"
-      },
-      {
-        partner: "아이언포지 코리아",
-        tier: "공식 파트너",
-        price: "비교 제안가 도착 (상세 협의)",
-        lease: "금융 리스 연계 지원",
-        leadTime: "계약 후 14일 이내",
-        warranty: "프레임 5년 · 정기 점검 포함",
-        note: "프레임·시트 컬러 커스텀 및 S2B 행정서류 일괄 발급 가능.",
-        revealed: false,
-        safePhone: "0507-1492-8810"
-      },
-      {
-        partner: "리핏 중고·리퍼 센터",
-        tier: "PRO 파트너",
-        price: "신품 대비 약 32% 절감안",
-        lease: "단기 렌탈·분납 협의",
-        leadTime: "계약 후 5일 이내 즉시 출고",
-        warranty: "6개월 무상 A/S 보증",
-        note: "A급 검수 리퍼 + 신품 소도구 혼합 구성으로 예산 최적화 제안.",
-        revealed: false,
-        safePhone: "0507-1204-5532"
-      }
-    ]
+    siteMeta: siteNote || "현장 조건 협의",
+    responses
   });
 
   safeStorage.set("fh_quote_draft", {});
+  document.getElementById("quoteWizardForm")?.reset();
+  const fStatus = document.getElementById("qSiteFileStatus");
+  if (fStatus) fStatus.textContent = "도면이나 빈 상가 사진을 올리면 훨씬 정확한 견적이 도착합니다.";
   updateBadges(true);
   closeAllModals();
-  showToast("비교 견적 3건이 내 견적함에 도착했습니다.");
+  showToast(`조건에 맞는 비교 견적 ${responses.length}건이 내 견적함에 도착했습니다.`);
   openInboxModal();
 }
 
 function openInboxModal() {
   const body = document.getElementById("inboxModalBody");
-  body.innerHTML = state.inboxQuotes.map((q, qIdx) => `
-    <div style="border:1px solid var(--color-rule);border-radius:var(--radius-md);padding:18px;display:flex;flex-direction:column;gap:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
-        <strong>${q.summary}</strong>
-        <span class="meta-chip meta-chip--verify">${q.createdAt}</span>
+  const todayStr = new Date().toISOString().slice(0, 10);
+  body.innerHTML =
+    `<div style="font-size:0.82rem;color:var(--color-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <span>피트니스허브 표준 비교 견적서 · 발행일 ${todayStr}</span>
+      <span>모든 금액은 부가세(VAT 10%) 별도 참고 기준입니다.</span>
+    </div>` +
+    state.inboxQuotes.map((q, qIdx) => `
+      <div style="border:1px solid var(--color-rule);border-radius:var(--radius-md);padding:18px;display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${esc(q.summary)}</strong>
+            ${q.siteMeta ? `<div style="font-size:0.8rem;color:var(--color-muted);margin-top:3px;">현장·서류 조건: ${esc(q.siteMeta)}</div>` : ""}
+          </div>
+          <span class="meta-chip meta-chip--verify">${esc(q.createdAt)}</span>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>파트너</th><th>제안 금액 / 리스</th><th>납기 · 보증</th><th>050 안심 연결</th></tr>
+            </thead>
+            <tbody>
+              ${q.responses.map((r, rIdx) => `
+                <tr>
+                  <td>
+                    <strong>${esc(r.partner)}</strong>
+                    <div style="font-size:0.78rem;color:var(--color-muted);margin-top:2px;">${esc(r.tier)}</div>
+                  </td>
+                  <td>
+                    <strong class="mono">${esc(r.price)}</strong>
+                    <div style="font-size:0.8rem;color:var(--color-verify);">${esc(r.lease)}</div>
+                  </td>
+                  <td>
+                    <div style="font-size:0.85rem;">${esc(r.leadTime)}</div>
+                    <div style="font-size:0.8rem;color:var(--color-muted);margin-top:2px;">${esc(r.note)}</div>
+                  </td>
+                  <td>
+                    ${r.revealed
+                      ? `<div class="mono" style="font-weight:800;color:var(--color-verify);">${esc(r.safePhone)}</div><div style="font-size:0.75rem;color:var(--color-muted);">안심번호 연결됨</div>`
+                      : `<button type="button" class="btn btn--primary btn--sm" data-reveal-safe="${qIdx}:${rIdx}">050 번호 공개</button>`
+                    }
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr><th>파트너</th><th>제안 금액 / 리스</th><th>납기 · 보증</th><th>050 안심 연결</th></tr>
-          </thead>
-          <tbody>
-            ${q.responses.map((r, rIdx) => `
-              <tr>
-                <td>
-                  <strong>${r.partner}</strong>
-                  <div style="font-size:0.78rem;color:var(--color-muted);margin-top:2px;">${r.tier}</div>
-                </td>
-                <td>
-                  <strong class="mono">${r.price}</strong>
-                  <div style="font-size:0.8rem;color:var(--color-verify);">${r.lease}</div>
-                </td>
-                <td>
-                  <div style="font-size:0.85rem;">${r.leadTime}</div>
-                  <div style="font-size:0.8rem;color:var(--color-muted);margin-top:2px;">${r.note}</div>
-                </td>
-                <td>
-                  ${r.revealed
-                    ? `<div class="mono" style="font-weight:800;color:var(--color-verify);">${r.safePhone}</div><div style="font-size:0.75rem;color:var(--color-muted);">안심번호 연결됨</div>`
-                    : `<button type="button" class="btn btn--primary btn--sm" data-reveal-safe="${qIdx}:${rIdx}">050 번호 공개</button>`
-                  }
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `).join("");
+    `).join("") +
+    `<div class="cost-boundary-note">
+      <span>1층·화물EV 기준 참고가이며, 사다리차·계단 양중비는 현장 실측 후 별도 안내됩니다.</span>
+      <button type="button" class="inline-link-btn" data-open-checklist>계약 전 필수 확인 5가지</button>
+    </div>`;
 
   body.querySelectorAll("[data-reveal-safe]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1455,6 +2134,7 @@ function openInboxModal() {
       openInboxModal();
     });
   });
+  body.querySelector("[data-open-checklist]")?.addEventListener("click", openContractChecklistModal);
 
   openModal("inboxModal");
 }
@@ -1639,6 +2319,8 @@ function openPartnerJoinModal(defaultTier = "Pro") {
 function syncRegionUI() {
   document.getElementById("headerRegionLabel").textContent = state.region;
   document.getElementById("heroRegionLabel").textContent = state.region;
+  const mobileReg = document.getElementById("mobileRegionLabel");
+  if (mobileReg) mobileReg.textContent = state.region.split(" · ")[0];
   document.getElementById("currentAddressText").textContent = state.addressLabel;
   renderPartners();
 }
@@ -1675,8 +2357,32 @@ function renderAddressResults(query = "") {
 }
 
 // ==========================================================================
-// MODE SWITCHER (비교 견적 ↔ 중고 · 신품 장터)
+// URL QUERY ROUTING & MODE SWITCHER (비교 견적 ↔ 중고 · 신품 장터)
 // ==========================================================================
+function syncUrlState() {
+  try {
+    const params = new URLSearchParams();
+    if (state.mode === "market") params.set("mode", "market");
+    if (state.activeCategory !== "all") params.set("cat", state.activeCategory);
+    if (state.partnerFilter !== "all") params.set("pfilter", state.partnerFilter);
+    if (state.searchQuery.trim()) params.set("q", state.searchQuery.trim());
+    const qs = params.toString();
+    const nextUrl = qs ? `${location.pathname}?${qs}` : location.pathname;
+    history.replaceState(null, "", nextUrl);
+
+    if (state.mode === "market") {
+      document.title = "중고 · 신품 직거래 장터 — 피트니스허브 (FITNESS HUB)";
+    } else if (state.activeCategory !== "all") {
+      const cName = CATEGORIES.find((c) => c.id === state.activeCategory)?.name || "기구";
+      document.title = `${cName} 비교 견적 — 피트니스허브 (FITNESS HUB)`;
+    } else {
+      document.title = "피트니스허브 (FITNESS HUB) — 헬스장·PT샵 기구·바닥재·시공 비교 견적 & 중고 장터";
+    }
+  } catch {
+    /* ignore history restrictions */
+  }
+}
+
 function setMode(mode) {
   state.mode = mode;
   const seg = document.getElementById("mainModeSegmented");
@@ -1690,26 +2396,14 @@ function setMode(mode) {
   qPanel.hidden = mode !== "quote";
   mPanel.hidden = mode !== "market";
 
-  if (window.fhRecalibrateHero) {
-    if (mode === "market") {
-      window.fhRecalibrateHero(
-        0.64,
-        0.52,
-        "MARKETPLACE · VERIFIED SAFE TRADE",
-        "10만 원 이하 홈짐 입문품부터 B2B 폐업 일괄까지 직거래",
-        "ESCROW 3% · SAFE PAY"
-      );
-      renderMarket();
-    } else {
-      window.fhRecalibrateHero(
-        0.56,
-        0.46,
-        "SPEC CALIBRATION · 9 CATEGORIES",
-        "상업용 풀세팅부터 홈짐 1대까지 규격 기반 비교",
-        `${state.region} · 38PY`
-      );
-    }
+  if (mode === "market") {
+    renderMarket();
+  } else {
+    renderPartners();
+    renderCatalog();
   }
+  renderCompareTray();
+  syncUrlState();
 }
 
 // ==========================================================================
@@ -1823,8 +2517,17 @@ const LEGAL_DOCS = {
     body: "운영사 편향 우려를 원천 차단하기 위해 피트니스허브는 독립 플랫폼 기준을 준수합니다. ① 타 입점사의 견적 단가 및 고객 DB 비열람 원칙 ② 공식 파트너·유료 광고 구좌의 명확한 구분 표기 ③ 계약 성사 수수료 0% 원칙을 공개적으로 약속합니다."
   },
   contract: {
-    title: "표준 기구 납품 · A/S 계약 가이드",
-    body: "상업용 기구 거래 분쟁 예방을 위해 ① 납품 모델·연식·수량 명세 ② 설치 층수·엘리베이터·사다리차 비용 귀속 ③ 프레임 및 소모품 무상 A/S 기간 ④ 잔금 지급 시점(설치 검수 완료 후)을 명시한 표준 계약서 체크리스트를 무료로 안내합니다."
+    title: "계약 전 필수 확인 5가지 (B2B 표준 체크리스트)",
+    body: "상업용 기구 거래 분쟁 예방을 위한 5가지 필수 확인 사항입니다.",
+    html: `
+      <ol style="margin:0;padding-left:20px;display:grid;gap:10px;color:var(--color-ink-2);line-height:1.65;">
+        <li><strong style="color:var(--color-ink);">VAT·운송·양중비 귀속 확인:</strong> 부가세(10%) 포함 여부와 1층·화물EV 외 사다리차/계단 양중 실비 부담 주체를 견적서에 명시하세요.</li>
+        <li><strong style="color:var(--color-ink);">신품/리퍼 구분 및 제조연식:</strong> 중고·리퍼 혼합 구성일 경우 모델별 연식과 케이블·베어링 교체 이력을 서면으로 확인하세요.</li>
+        <li><strong style="color:var(--color-ink);">설치 검수 후 잔금 지급:</strong> 계약금·중도금·잔금 비율을 나누고, 최종 잔금은 현장 설치 및 작동 검수 완료 후 지급하는 것이 안전합니다.</li>
+        <li><strong style="color:var(--color-ink);">프레임 vs 소모품 보증기간 분리:</strong> 철제 프레임(통상 3~5년)과 케이블·벨트·시트 등 소모품(통상 6개월~1년)의 무상 A/S 기준을 확인하세요.</li>
+        <li><strong style="color:var(--color-ink);">세금계산서·관공서 S2B 서류:</strong> 학교·관공서·기업은 납품 전 세금계산서 발행일, 직인 견적서, 후불 결제 가능 여부를 미리 확정하세요.</li>
+      </ol>
+    `
   }
 };
 
@@ -1854,8 +2557,18 @@ function init() {
     });
   });
 
+  // Isolate all closed modals & drawer from Tab order on load
+  document.querySelectorAll(".modal-backdrop, #rightDrawer").forEach((el) => {
+    el.inert = true;
+    el.setAttribute("aria-hidden", "true");
+  });
+
   // Initial Renders
-  initHeroCadCanvas();
+  initHeroBanner();
+  initEasyGuideBar();
+  initLargeTextToggle();
+  initFloatingConsultDock();
+  initBillingToggle();
   renderCategories();
   renderOfficialStrip();
   updateSimulator();
@@ -1865,8 +2578,42 @@ function init() {
   renderCatalog();
   renderMarket();
   renderAddressResults("");
+  syncRegionUI();
   syncAuthUI();
   updateBadges();
+  initMotionSystem();
+
+  // Apply URL Query Params (Deep-links: ?partner=, ?mode=, ?cat=, ?pfilter=, ?q=)
+  const urlParams = new URLSearchParams(location.search);
+  const qParam = urlParams.get("q");
+  if (qParam) {
+    state.searchQuery = qParam;
+    const si = document.getElementById("globalSearchInput");
+    if (si) si.value = qParam;
+  }
+  const catParam = urlParams.get("cat");
+  if (catParam && CATEGORIES.some((c) => c.id === catParam)) {
+    state.activeCategory = catParam;
+    renderCategories();
+    renderCatalogCategoryPills();
+    renderCatalog();
+  }
+  const pfParam = urlParams.get("pfilter");
+  if (pfParam) {
+    state.partnerFilter = pfParam;
+    document.querySelectorAll("#partnerFilterPills [data-pfilter]").forEach((b) => b.classList.toggle("is-active", b.dataset.pfilter === pfParam));
+    renderPartners();
+  }
+  if (urlParams.get("mode") === "market") {
+    setMode("market");
+  } else if (qParam) {
+    renderPartners();
+    renderCatalog();
+  }
+  const partnerParam = urlParams.get("partner");
+  if (partnerParam && state.partners.some((p) => p.id === partnerParam)) {
+    setTimeout(() => openPartnerDossierModal(partnerParam), 120);
+  }
 
   // Header & Hero Triggers
   ["headerRegionBtn", "heroRegionBtn", "partnersChangeRegionBtn", "mobileRegionBtn"].forEach((id) => {
@@ -1894,16 +2641,21 @@ function init() {
     btn.addEventListener("click", () => openPartnerJoinModal(btn.dataset.openPartner));
   });
 
-  // Global Search (works seamlessly in BOTH Quote & Market modes!)
+  // Global Search (debounced, works seamlessly in BOTH Quote & Market modes!)
   const searchInput = document.getElementById("globalSearchInput");
+  let searchTimer = null;
   searchInput?.addEventListener("input", (e) => {
-    state.searchQuery = e.target.value;
-    if (state.mode === "market") {
-      renderMarket();
-    } else {
-      renderPartners();
-      renderCatalog();
-    }
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.searchQuery = e.target.value;
+      if (state.mode === "market") {
+        renderMarket();
+      } else {
+        renderPartners();
+        renderCatalog();
+      }
+      syncUrlState();
+    }, 130);
   });
   document.getElementById("heroSearchForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1995,7 +2747,16 @@ function init() {
     const prof = SPACE_PROFILES[state.simSpace];
     const estMan = state.simMode === "area" ? state.simArea * prof.costPerPy : state.simBudget;
     const area = state.simMode === "area" ? state.simArea : Math.round(state.simBudget / prof.costPerPy);
+    const spaceMap = {
+      gym: { spaceType: "상업용 헬스장", cats: ["new", "freeweight", "flooring"] },
+      pt: { spaceType: "PT샵 · 개인 스튜디오", cats: ["new", "freeweight", "flooring"] },
+      pilates: { spaceType: "필라테스 · 요가", cats: ["new", "small", "interior"] },
+      home: { spaceType: "개인 홈짐", cats: ["new", "freeweight", "flooring"] }
+    };
+    const mapped = spaceMap[state.simSpace] || spaceMap.gym;
     openQuoteWizard({
+      spaceType: mapped.spaceType,
+      presetCategories: mapped.cats,
       budget: mapBudgetToTier(estMan),
       area: `${area}평`,
       detail: `[평수·예산 시뮬레이터 연동] ${area}평 ${prof.name} 기준 비교 견적 요청 (예상 ${fmtMan(estMan)})`
@@ -2026,13 +2787,52 @@ function init() {
     renderCompareTray();
   });
   document.getElementById("compareOpenModalBtn")?.addEventListener("click", openCompareModal);
+  document.getElementById("compareBundleQuoteBtn")?.addEventListener("click", () => {
+    const list = state.compareIds.map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean);
+    if (!list.length) return;
+    const cats = Array.from(new Set(list.map((p) => p.cat)));
+    const sumMan = Math.round(list.reduce((acc, p) => acc + p.price, 0) / 10000);
+    closeAllModals();
+    openQuoteWizard({
+      presetCategories: cats,
+      budget: mapBudgetToTier(sumMan),
+      detail: `[스펙 비교함 ${list.length}개 모델 일괄 견적 요청]\n` + list.map((p) => `- ${p.name} (${p.brand} · ${fmtWon(p.price)})`).join("\n")
+    });
+  });
 
   // Sample Quote Modal Actions
-  document.getElementById("samplePrintBtn")?.addEventListener("click", () => window.print());
+  document.getElementById("samplePrintBtn")?.addEventListener("click", printActiveModal);
+  document.getElementById("sampleCopySummaryBtn")?.addEventListener("click", () => {
+    const sq = SAMPLE_QUOTES.find((x) => x.id === state.activeSampleId);
+    if (!sq) return;
+    const text = `[피트니스허브 표준 시세표] ${sq.area} ${sq.type}\n예상 총액: ${sq.totalLabel} (${sq.leaseLabel})\n` +
+      sq.items.map((i) => `- ${i.name} (${i.qty}): ${i.price}`).join("\n") +
+      `\n* ${sq.vatNote} · ${sq.extraCostNote}`;
+    copyPlainText(text, "시세표 요약이 복사되었습니다. 카카오톡이나 사내 메신저에 바로 붙여넣으세요.");
+  });
   document.getElementById("sampleApplyBtn")?.addEventListener("click", () => applySampleToQuote(state.activeSampleId));
 
-  // Quote Wizard Navigation
+  // Quote Wizard Navigation + Clickable Steps + Live S2B/Partner Match Updates
+  document.querySelectorAll("#quoteStepBar [data-jump-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      saveQuoteDraft();
+      state.quoteStep = Number(btn.dataset.jumpStep);
+      syncQuoteStepUI();
+    });
+  });
+  document.getElementById("qRegion")?.addEventListener("change", () => { updateQuoteMatchCounter(); saveQuoteDraft(); });
+  document.getElementById("qSpaceType")?.addEventListener("change", () => { toggleQuoteBranches(); saveQuoteDraft(); });
+  document.querySelectorAll('#quoteWizardForm input[name="qOpt"]').forEach((cb) => {
+    cb.addEventListener("change", toggleQuoteBranches);
+  });
   document.getElementById("quoteNextBtn")?.addEventListener("click", () => {
+    if (state.quoteStep === 1) {
+      const cnt = document.querySelectorAll('#quoteCategoryChecks input[name="qCat"]:checked').length;
+      if (!cnt) {
+        showToast("필요한 분야를 최소 1개 이상 선택해 주세요.");
+        return;
+      }
+    }
     saveQuoteDraft();
     state.quoteStep = Math.min(4, state.quoteStep + 1);
     syncQuoteStepUI();
@@ -2050,7 +2850,15 @@ function init() {
   // Inbox, Wishlist, All Menu, Auth
   document.getElementById("inboxOpenBtn")?.addEventListener("click", openInboxModal);
   document.getElementById("mobileInboxBtn")?.addEventListener("click", openInboxModal);
-  document.getElementById("inboxPrintPdfBtn")?.addEventListener("click", () => window.print());
+  document.getElementById("inboxPrintPdfBtn")?.addEventListener("click", printActiveModal);
+  document.getElementById("inboxCopySummaryBtn")?.addEventListener("click", () => {
+    const q = state.inboxQuotes[0];
+    if (!q) return;
+    const text = `[피트니스허브 비교 견적 요약]\n조건: ${q.summary}\n` +
+      q.responses.map((r, i) => `${i + 1}. ${r.partner} (${r.tier}) — ${r.price} / ${r.lease} / ${r.leadTime}`).join("\n") +
+      `\n* 부가세 별도 참고 기준 · 상담 확정 시 050 안심번호 연결`;
+    copyPlainText(text, "비교 견적 요약이 복사되었습니다. 팀원이나 대표님께 바로 공유하세요.");
+  });
   document.getElementById("wishlistOpenBtn")?.addEventListener("click", openWishlistDrawer);
   document.getElementById("allMenuOpenBtn")?.addEventListener("click", openAllMenuDrawer);
   document.getElementById("drawerCloseBtn")?.addEventListener("click", closeDrawer);
@@ -2128,13 +2936,20 @@ function init() {
       showroom: hasShowroom,
       showroomInfo: hasShowroom ? `${srHours || "운영시간 문의"} (${srAddr || region})` : "",
       desc,
-      ratings: { price: "5.0", install: "5.0", as: "5.0" },
+      ratings: { price: "집계중", install: "집계중", as: "신규" },
+      bizVerified: true,
+      bizYears: "신규 사업자 검수 완료",
+      asSla: "A/S 정책 협의",
+      installMode: `${region} 배송·설치`,
+      docs: ["세금계산서 발행 가능"],
       tags: [
         ...cats.slice(0, 2).map((cid) => CATEGORIES.find((x) => x.id === cid)?.name || cid),
         ...(hasShowroom ? ["전시장 체험 가능"] : [])
       ]
     });
 
+    document.getElementById("partnerJoinForm")?.reset();
+    document.getElementById("pjShowroomFields").hidden = true;
     closeAllModals();
     renderPartners();
     showToast(`${company} 파트너 입점이 완료되어 목록에 바로 반영되었습니다.`);
@@ -2170,14 +2985,20 @@ function init() {
   });
 
   document.getElementById("mcPhotos")?.addEventListener("change", (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 5);
+    const files = Array.from(e.target.files || [])
+      .filter((f) => /^image\/(jpeg|png|webp|gif)$/.test(f.type) && f.size <= 5 * 1024 * 1024)
+      .slice(0, 5);
     const wrap = document.getElementById("mcPhotoPreview");
     wrap.innerHTML = "";
+    if ((e.target.files?.length || 0) > 0 && files.length === 0) {
+      showToast("JPG, PNG, WEBP, GIF 형식의 5MB 이하 이미지만 첨부할 수 있습니다.");
+      return;
+    }
     files.forEach((f) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = document.createElement("img");
-        img.src = reader.result;
+        img.src = safeImgSrc(reader.result);
         img.alt = "첨부 사진 미리보기";
         img.style.cssText = "width:68px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--color-rule);";
         wrap.appendChild(img);
@@ -2194,13 +3015,13 @@ function init() {
       return;
     }
     const id = `mk-user-${Date.now()}`;
-    const previewImg = document.querySelector("#mcPhotoPreview img")?.src || "assets/equipment-detail.jpg";
+    const previewImg = safeImgSrc(document.querySelector("#mcPhotoPreview img")?.src || "assets/equipment-detail.jpg");
     const newItem = {
       id,
       title,
       price,
       region: document.getElementById("mcRegion").value,
-      filter: [price <= 100000 ? "under10" : "personal", "personal"],
+      filter: Array.from(new Set(price <= 100000 ? ["under10", "personal"] : ["personal"])),
       sellerType: "개인 중고",
       sellerName: state.user?.name || "신규 판매자",
       manner: "5.0",
@@ -2215,6 +3036,9 @@ function init() {
     };
     state.marketItems.unshift(newItem);
     state.mySalesIds.unshift(id);
+    document.getElementById("marketCreateForm")?.reset();
+    document.getElementById("mcPhotoPreview").innerHTML = "";
+    document.getElementById("mcPriceGuide").textContent = "";
     closeAllModals();
     setMode("market");
     renderMarket();
@@ -2243,7 +3067,7 @@ function init() {
       const doc = LEGAL_DOCS[btn.dataset.legal];
       if (!doc) return;
       document.getElementById("infoModalTitle").textContent = doc.title;
-      document.getElementById("infoModalBody").innerHTML = `<p style="line-height:1.7;color:var(--color-ink-2);">${doc.body}</p>`;
+      document.getElementById("infoModalBody").innerHTML = doc.html || `<p style="line-height:1.7;color:var(--color-ink-2);">${doc.body}</p>`;
       openModal("infoModal");
     });
   });
@@ -2261,11 +3085,9 @@ function init() {
     openModal("infoModal");
   });
 
-  document.getElementById("footerKakaoBtn")?.addEventListener("click", () => {
-    showToast("카카오톡 1:1 공식 채널 연결 예정입니다. (실서버 연동 시 즉시 활성화)");
-  });
+  document.getElementById("footerKakaoBtn")?.addEventListener("click", openKakaoConsultModal);
 
-  // Global Modal Close & Escape Key
+  // Global Modal Close, Focus Trap & Unified Escape Key
   document.querySelectorAll("[data-close-modal]").forEach((btn) => btn.addEventListener("click", closeAllModals));
   document.querySelectorAll(".modal-backdrop").forEach((m) => {
     m.addEventListener("click", (e) => {
@@ -2276,7 +3098,24 @@ function init() {
     if (e.target.id === "rightDrawer") closeDrawer();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAllModals();
+    const activeDialog = document.querySelector(".modal-backdrop.is-open, .drawer-backdrop.is-open");
+    if (e.key === "Escape") {
+      if (activeDialog) closeAllModals();
+      return;
+    }
+    if (e.key === "Tab" && activeDialog) {
+      const focusables = getFocusableElements(activeDialog);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 }
 

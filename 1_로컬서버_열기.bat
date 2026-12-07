@@ -1,9 +1,8 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo   í”¼íŠ¸ë‹ˆìŠ¤í—ˆë¸Œ ë¡œì»¬ ì„œë²„ ì‹¤í–‰ (http://localhost:8788/)
-echo   ì´ ì°½ì„ ë‹«ìœ¼ë©´ ì„œë²„ê°€ ì¢…ë£Œë©ë‹ˆë‹¤.
+echo   ÇÇÆ®´Ï½ºÇãºê ·ÎÄÃ ¼­¹ö ½ÇÇà (http://localhost:8788/)
+echo   ÀÌ Ã¢À» ´ÝÀ¸¸é ¼­¹ö°¡ Á¾·áµË´Ï´Ù.
 echo ============================================
 start "" "http://localhost:8788/"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1" -Port 8788
