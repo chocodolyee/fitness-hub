@@ -97,8 +97,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\server.ps1" -Port 8788
 1. **[1순위 · 신뢰도 완성] 실제 동화스포츠 제품·시공 사진 교체**
    - 현재 `assets/`의 AI 스튜디오 사진 3장을 `donghwasports.net` 실물 제품(바디포스 범퍼플레이트, 로잉머신, 상업용 랙 등) 및 실제 납품 현장 사진으로 교체 (파일명만 맞추거나 `data.js`/`index.html` 경로 수정).
    - 가상 업체명(`아이언포지 코리아`, `볼텍스 피트니스`)을 실제 창립 입점 파트너사로 순차 교체.
-2. **[2순위 · 실서비스 1단계] 무료 서버 배포 + 실제 DB/로그인 연동**
-   - **Vercel** 무료 호스팅에 이 GitHub 비공개 저장소를 연결해 실제 도메인(`fitnesshub.kr` 등)으로 배포.
+2. **[2순위 · 실서비스 1단계] 라이브 도메인 배포 완료(`https://fitness-hub-mu-ashen.vercel.app/`) + 실제 DB/로그인 연동**
+   - **Vercel** 라이브 주소(`https://fitness-hub-mu-ashen.vercel.app/`)가 `chocodolyee/fitnesshub-web` `main` 브랜치에 연결됨 (PUSH 시 자동 배포). 추후 정식 도메인 구매 시 Vercel Domains에서 바로 연결 가능.
    - **Supabase** 무료 프로젝트 생성 → 테이블 3개(`profiles`, `partners`, `quote_requests`) 구축 + 카카오/구글 3초 OAuth 로그인 연동.
    - 주소 검색 모달에 **카카오(다음) 우편번호·도로명 주소 API**(무료) 연결.
 3. **[3순위 · 운영 자동화]**
