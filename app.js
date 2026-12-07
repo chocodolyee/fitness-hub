@@ -1093,7 +1093,14 @@ const SPACE_PROFILES = {
   }
 };
 
-const CAD_WALL = { x: 28, y: 28, w: 544, h: 264 };
+const CAD_CENTER_X = 384;
+const CAD_WALL_Y = 40;
+const CAD_BOUNDS = { minW: 240, maxW: 672, minH: 180, maxH: 360 };
+const CAD_WALL_PRESETS = {
+  wide:   { x: CAD_CENTER_X - 336, y: CAD_WALL_Y, w: 672, h: 348 },
+  square: { x: CAD_CENTER_X - 180, y: CAD_WALL_Y, w: 360, h: 360 },
+  tall:   { x: CAD_CENTER_X - 132, y: CAD_WALL_Y, w: 264, h: 360 }
+};
 const CAD_SNAP = 12;
 const CAD_ZONE_STYLES = [
   { fill: "rgba(200, 64, 23, 0.22)", stroke: "#FF7A4D" },
@@ -1137,6 +1144,8 @@ const CAD_STAMP_DEFS = {
 };
 
 const cadState = {
+  wall: { ...CAD_WALL_PRESETS.wide },
+  wallShape: "wide",
   zones: [],
   stamps: [],
   activeCat: "weight",
@@ -1144,30 +1153,103 @@ const cadState = {
   selected: null // { kind: 'zone'|'stamp', id }
 };
 
-const snapCad = (val, base = CAD_WALL.x) => base + Math.round((val - base) / CAD_SNAP) * CAD_SNAP;
+const snapCad = (val, base = cadState.wall.x) => base + Math.round((val - base) / CAD_SNAP) * CAD_SNAP;
 const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function getWallShapeMeta(wall = cadState.wall) {
+  const aspect = wall.w / wall.h;
+  if (aspect > 1.2) return { key: "wide", label: "가로 직사각형", aspect };
+  if (aspect < 0.85) return { key: "tall", label: "세로 직사각형", aspect };
+  return { key: "square", label: "정사각형", aspect };
+}
+
+function syncCadShapeButtons() {
+  const { key } = getWallShapeMeta();
+  cadState.wallShape = key;
+  document.querySelectorAll("#cadShapeGroup [data-wall-shape]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.wallShape === key);
+  });
+}
+
+function clampAllInsideWall(deltaX = 0) {
+  const wall = cadState.wall;
+  const minX = wall.x + 4;
+  const minY = wall.y + 4;
+  const maxRight = wall.x + wall.w - 4;
+  const maxBottom = wall.y + wall.h - 4;
+  const availW = Math.max(72, wall.w - 8);
+  const availH = Math.max(54, wall.h - 8);
+
+  cadState.zones.forEach((z) => {
+    z.w = clampNum(z.w, 72, availW);
+    z.h = clampNum(z.h, 54, availH);
+    z.x = clampNum(z.x + deltaX, minX, Math.max(minX, maxRight - z.w));
+    z.y = clampNum(z.y, minY, Math.max(minY, maxBottom - z.h));
+  });
+
+  cadState.stamps.forEach((s) => {
+    s.x = clampNum(s.x + deltaX, minX, Math.max(minX, maxRight - s.w));
+    s.y = clampNum(s.y, minY, Math.max(minY, maxBottom - s.h - 10));
+  });
+}
 
 function buildDefaultCadZones(spaceKey) {
   const prof = SPACE_PROFILES[spaceKey] || SPACE_PROFILES.gym;
+  const wall = cadState.wall;
   const pad = 8;
   const gap = 8;
-  const innerX = CAD_WALL.x + pad;
-  const innerY = CAD_WALL.y + pad;
-  const innerW = CAD_WALL.w - pad * 2;
-  const innerH = CAD_WALL.h - pad * 2;
+  const innerX = wall.x + pad;
+  const innerY = wall.y + pad;
+  const innerW = wall.w - pad * 2;
+  const innerH = wall.h - pad * 2;
+  const aspect = wall.w / wall.h;
 
+  // Tall storefront: Top main zone, 2-col middle, bottom support zone
+  if (aspect < 0.85) {
+    const z0H = Math.max(72, Math.round((innerH * 0.38) / CAD_SNAP) * CAD_SNAP);
+    const z3H = Math.max(60, Math.round((innerH * 0.22) / CAD_SNAP) * CAD_SNAP);
+    const midH = Math.max(66, innerH - z0H - z3H - gap * 2);
+    const col1W = Math.max(84, Math.round(((innerW - gap) * 0.52) / CAD_SNAP) * CAD_SNAP);
+    const col2W = Math.max(78, innerW - gap - col1W);
+    return [
+      { id: "z0", name: prof.zones[0].name, x: innerX, y: innerY, w: innerW, h: z0H, styleIdx: 0 },
+      { id: "z1", name: prof.zones[1].name, x: innerX, y: innerY + z0H + gap, w: col1W, h: midH, styleIdx: 1 },
+      { id: "z2", name: prof.zones[2].name, x: innerX + col1W + gap, y: innerY + z0H + gap, w: col2W, h: midH, styleIdx: 2 },
+      { id: "z3", name: prof.zones[3].name, x: innerX, y: innerY + z0H + gap + midH + gap, w: innerW, h: Math.max(54, innerH - z0H - midH - gap * 2), styleIdx: 3 }
+    ];
+  }
+
+  // Square storefront: Clean 2x2 architectural grid
+  if (aspect < 1.22) {
+    const topH = Math.max(84, Math.round(((innerH - gap) * 0.56) / CAD_SNAP) * CAD_SNAP);
+    const botH = Math.max(72, innerH - gap - topH);
+    const topLeftW = Math.max(108, Math.round(((innerW - gap) * 0.58) / CAD_SNAP) * CAD_SNAP);
+    const topRightW = Math.max(96, innerW - gap - topLeftW);
+    const botLeftW = Math.max(108, Math.round(((innerW - gap) * 0.54) / CAD_SNAP) * CAD_SNAP);
+    const botRightW = Math.max(96, innerW - gap - botLeftW);
+    return [
+      { id: "z0", name: prof.zones[0].name, x: innerX, y: innerY, w: topLeftW, h: topH, styleIdx: 0 },
+      { id: "z1", name: prof.zones[1].name, x: innerX + topLeftW + gap, y: innerY, w: topRightW, h: topH, styleIdx: 1 },
+      { id: "z2", name: prof.zones[2].name, x: innerX, y: innerY + topH + gap, w: botLeftW, h: botH, styleIdx: 2 },
+      { id: "z3", name: prof.zones[3].name, x: innerX + botLeftW + gap, y: innerY + topH + gap, w: botRightW, h: botH, styleIdx: 3 }
+    ];
+  }
+
+  // Wide storefront: Classic 3-column floorplan
   const z1W = Math.max(108, Math.round((innerW * prof.zones[0].ratio) / CAD_SNAP) * CAD_SNAP);
   const z4W = Math.max(96, Math.round((innerW * (prof.zones[3].ratio + 0.08)) / CAD_SNAP) * CAD_SNAP);
   const midW = Math.max(108, innerW - z1W - z4W - gap * 2);
   const midSplit = prof.zones[1].ratio / (prof.zones[1].ratio + prof.zones[2].ratio);
   const z2H = Math.max(72, Math.round(((innerH - gap) * midSplit) / CAD_SNAP) * CAD_SNAP);
   const z3H = Math.max(60, innerH - gap - z2H);
+  const z3X = innerX + z1W + gap + midW + gap;
+  const safeZ3W = Math.max(78, wall.x + wall.w - pad - z3X);
 
   return [
     { id: "z0", name: prof.zones[0].name, x: innerX, y: innerY, w: z1W, h: innerH, styleIdx: 0 },
     { id: "z1", name: prof.zones[1].name, x: innerX + z1W + gap, y: innerY, w: midW, h: z2H, styleIdx: 1 },
     { id: "z2", name: prof.zones[2].name, x: innerX + z1W + gap, y: innerY + z2H + gap, w: midW, h: z3H, styleIdx: 2 },
-    { id: "z3", name: prof.zones[3].name, x: innerX + z1W + gap + midW + gap, y: innerY, w: Math.min(z4W, CAD_WALL.x + CAD_WALL.w - pad - (innerX + z1W + gap + midW + gap)), h: innerH, styleIdx: 3 }
+    { id: "z3", name: prof.zones[3].name, x: z3X, y: innerY, w: Math.min(z4W, safeZ3W), h: innerH, styleIdx: 3 }
   ];
 }
 
@@ -1264,15 +1346,42 @@ function getStampSchematicSvg(type, w, h) {
 }
 
 function renderCadCanvas(area, widthM, depthM) {
+  const wallLayer = document.getElementById("cadWallLayer");
+  const handlesLayer = document.getElementById("cadWallHandlesLayer");
   const zonesLayer = document.getElementById("cadZonesLayer");
   const stampsLayer = document.getElementById("cadStampsLayer");
   const statusPill = document.getElementById("bpStatusPill");
   const editControls = document.getElementById("cadStampEditControls");
   if (!zonesLayer || !stampsLayer) return;
 
-  const totalWallArea = CAD_WALL.w * CAD_WALL.h;
+  const wall = cadState.wall;
+  const totalWallArea = wall.w * wall.h;
   const overlapIds = getCadOverlapIds();
   let usedArea = 0;
+
+  if (wallLayer) {
+    const midX = wall.x + wall.w / 2;
+    const midY = wall.y + wall.h / 2;
+    wallLayer.innerHTML = `
+      <rect x="${wall.x}" y="${wall.y}" width="${wall.w}" height="${wall.h}" rx="3" fill="rgba(255,255,255,0.03)" stroke="#F0F2F5" stroke-width="2.2"/>
+      <line class="cad-scanline" x1="${wall.x + 2}" y1="${wall.y + 6}" x2="${wall.x + wall.w - 2}" y2="${wall.y + 6}" stroke="rgba(217,75,32,0.52)" stroke-width="1.5"/>
+      <g pointer-events="none">
+        <line x1="${wall.x}" y1="${wall.y - 12}" x2="${wall.x + wall.w}" y2="${wall.y - 12}" stroke="rgba(240,242,245,0.34)" stroke-width="1"/>
+        <line x1="${wall.x}" y1="${wall.y - 17}" x2="${wall.x}" y2="${wall.y - 7}" stroke="rgba(240,242,245,0.55)" stroke-width="1.2"/>
+        <line x1="${wall.x + wall.w}" y1="${wall.y - 17}" x2="${wall.x + wall.w}" y2="${wall.y - 7}" stroke="rgba(240,242,245,0.55)" stroke-width="1.2"/>
+        <rect x="${midX - 46}" y="${wall.y - 24}" width="92" height="18" rx="4" fill="#12151B"/>
+        <text x="${midX}" y="${wall.y - 11}" text-anchor="middle" fill="#FF9F7A" font-size="11" font-weight="700" font-family="IBM Plex Mono, Pretendard Variable, sans-serif">가로 ${widthM}m</text>
+
+        <line x1="${wall.x - 14}" y1="${wall.y}" x2="${wall.x - 14}" y2="${wall.y + wall.h}" stroke="rgba(240,242,245,0.34)" stroke-width="1"/>
+        <line x1="${wall.x - 19}" y1="${wall.y}" x2="${wall.x - 9}" y2="${wall.y}" stroke="rgba(240,242,245,0.55)" stroke-width="1.2"/>
+        <line x1="${wall.x - 19}" y1="${wall.y + wall.h}" x2="${wall.x - 9}" y2="${wall.y + wall.h}" stroke="rgba(240,242,245,0.55)" stroke-width="1.2"/>
+        <g transform="rotate(-90 ${wall.x - 22} ${midY})">
+          <rect x="${wall.x - 68}" y="${midY - 9}" width="92" height="18" rx="4" fill="#12151B"/>
+          <text x="${wall.x - 22}" y="${midY + 4}" text-anchor="middle" fill="#FF9F7A" font-size="11" font-weight="700" font-family="IBM Plex Mono, Pretendard Variable, sans-serif">세로 ${depthM}m</text>
+        </g>
+      </g>
+    `;
+  }
 
   zonesLayer.innerHTML = cadState.zones.map((z) => {
     const st = CAD_ZONE_STYLES[z.styleIdx % CAD_ZONE_STYLES.length];
@@ -1280,8 +1389,8 @@ function renderCadCanvas(area, widthM, depthM) {
     usedArea += z.w * z.h;
     const pct = Math.max(1, Math.round(areaShare * 100));
     const py = Math.max(1, Math.round(area * areaShare));
-    const zmW = ((z.w / CAD_WALL.w) * widthM).toFixed(1);
-    const zmD = ((z.h / CAD_WALL.h) * depthM).toFixed(1);
+    const zmW = ((z.w / wall.w) * widthM).toFixed(1);
+    const zmD = ((z.h / wall.h) * depthM).toFixed(1);
     const isSel = cadState.selected?.kind === "zone" && cadState.selected.id === z.id;
     const isOv = overlapIds.has(z.id);
     const showDims = z.h >= 78 && z.w >= 96;
@@ -1316,6 +1425,33 @@ function renderCadCanvas(area, widthM, depthM) {
     `;
   }).join("");
 
+  if (handlesLayer) {
+    const rx = wall.x + wall.w;
+    const by = wall.y + wall.h;
+    const cy = wall.y + wall.h / 2;
+    const cx = wall.x + wall.w / 2;
+    handlesLayer.innerHTML = `
+      <g class="cad-wall-handle-e" data-wall-resize="e">
+        <title>좌우로 끌어 가로 비율 조절</title>
+        <rect x="${rx - 14}" y="${cy - 32}" width="28" height="64" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${rx - 8}" y="${cy - 22}" width="16" height="44" rx="8" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
+        <text x="${rx}" y="${cy + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↔</text>
+      </g>
+      <g class="cad-wall-handle-s" data-wall-resize="s">
+        <title>위아래로 끌어 세로 비율 조절</title>
+        <rect x="${cx - 32}" y="${by - 14}" width="64" height="28" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${cx - 22}" y="${by - 8}" width="44" height="16" rx="8" fill="#1D232F" stroke="#FF8A65" stroke-width="1.8"/>
+        <text x="${cx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↕</text>
+      </g>
+      <g class="cad-wall-handle-se" data-wall-resize="se">
+        <title>대각선으로 끌어 매장 비율 자유 조절</title>
+        <rect x="${rx - 18}" y="${by - 18}" width="36" height="36" fill="transparent"/>
+        <rect class="cad-wall-handle-pill" x="${rx - 11}" y="${by - 11}" width="22" height="22" rx="6" fill="#C84017" stroke="#FFFFFF" stroke-width="1.8"/>
+        <text x="${rx}" y="${by + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" pointer-events="none">↘</text>
+      </g>
+    `;
+  }
+
   const utilPct = Math.min(100, Math.round((usedArea / totalWallArea) * 100));
   if (statusPill) {
     if (overlapIds.size > 0) {
@@ -1323,7 +1459,7 @@ function renderCadCanvas(area, widthM, depthM) {
       statusPill.textContent = "일부 구역이 겹쳤어요 — 살짝 옮겨보세요";
     } else {
       statusPill.classList.remove("is-warn");
-      statusPill.textContent = `공간 활용률 ${utilPct}%${cadState.stamps.length ? ` · 추가 블록 ${cadState.stamps.length}개` : " · 도형 직접 이동 가능"}`;
+      statusPill.textContent = `공간 활용률 ${utilPct}%${cadState.stamps.length ? ` · 추가 블록 ${cadState.stamps.length}개` : " · 외벽·도형 자유 조절"}`;
     }
   }
   if (editControls) {
@@ -1347,7 +1483,7 @@ function getCurrentSimNumbers() {
   const stampBonus = cadState.stamps.reduce((sum, s) => sum + (CAD_STAMP_DEFS[s.type]?.costMan || 0), 0);
   let zoneFactor = 1;
   if (cadState.customized && cadState.zones.length === 4) {
-    const wallArea = CAD_WALL.w * CAD_WALL.h;
+    const wallArea = cadState.wall.w * cadState.wall.h;
     const eqShare = ((cadState.zones[0].w * cadState.zones[0].h) + (cadState.zones[1].w * cadState.zones[1].h) + (cadState.zones[2].w * cadState.zones[2].h)) / wallArea;
     zoneFactor = clampNum(0.82 + eqShare * 0.25, 0.85, 1.12);
   }
@@ -1399,14 +1535,16 @@ function updateSimulator(resetLayout = false) {
   document.getElementById("bpTitle").textContent = `${area}평 ${prof.name} ${cadState.customized || cadState.stamps.length ? "내 맞춤 배치 도면" : "자유 배치 도면 스튜디오"}`;
   document.getElementById("bpScale").textContent = `SCALE 1:100 · ${sqm} m²`;
 
-  const widthM = Number(Math.sqrt(sqm * 1.4).toFixed(1));
+  const shapeMeta = getWallShapeMeta();
+  const widthM = Number(Math.sqrt(sqm * shapeMeta.aspect).toFixed(1));
   const depthM = Number((sqm / widthM).toFixed(1));
-  document.getElementById("cadDimText").textContent = `WIDTH ${widthM}m × DEPTH ${depthM}m (EST. ${sqm} m²)`;
+  document.getElementById("cadDimText").textContent = `가로 ${widthM}m × 세로 ${depthM}m · ${shapeMeta.label} (약 ${sqm} m²)`;
 
+  syncCadShapeButtons();
   renderCadCanvas(area, widthM, depthM);
 
   const breakdownEl = document.getElementById("simBreakdown");
-  const totalWallArea = CAD_WALL.w * CAD_WALL.h;
+  const totalWallArea = cadState.wall.w * cadState.wall.h;
   const breakdownItems = cadState.zones.map((z) => {
     const share = (z.w * z.h) / totalWallArea;
     return {
@@ -1433,16 +1571,30 @@ function initInteractiveCadStudio() {
       return pt.matrixTransform(ctm.inverse());
     }
     const r = svg.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * 600, y: ((e.clientY - r.top) / r.height) * 340 };
+    return { x: ((e.clientX - r.left) / r.width) * 760, y: ((e.clientY - r.top) / r.height) * 450 };
   };
 
   let drag = null;
 
   svg.addEventListener("pointerdown", (e) => {
+    const wallResizeEl = e.target.closest("[data-wall-resize]");
     const resizeEl = e.target.closest("[data-cad-resize]");
     const zoneEl = e.target.closest("[data-cad-zone]");
     const stampEl = e.target.closest("[data-cad-stamp]");
     const pt = clientToSvg(e);
+
+    if (wallResizeEl) {
+      drag = {
+        mode: "resize-wall",
+        edge: wallResizeEl.dataset.wallResize,
+        startX: pt.x,
+        startY: pt.y,
+        origW: cadState.wall.w,
+        origH: cadState.wall.h
+      };
+      svg.setPointerCapture?.(e.pointerId);
+      return;
+    }
 
     if (resizeEl) {
       const z = cadState.zones.find((item) => item.id === resizeEl.dataset.cadResize);
@@ -1485,26 +1637,50 @@ function initInteractiveCadStudio() {
     const pt = clientToSvg(e);
     const dx = pt.x - drag.startX;
     const dy = pt.y - drag.startY;
-    const maxRight = CAD_WALL.x + CAD_WALL.w - 4;
-    const maxBottom = CAD_WALL.y + CAD_WALL.h - 4;
+    const wall = cadState.wall;
+
+    if (drag.mode === "resize-wall") {
+      const prevX = wall.x;
+      if (drag.edge === "e" || drag.edge === "se") {
+        // Expand/shrink symmetrically around center so right handle tracks cursor 1:1
+        const stepW = CAD_SNAP * 2;
+        const nw = clampNum(Math.round((drag.origW + dx * 2) / stepW) * stepW, CAD_BOUNDS.minW, CAD_BOUNDS.maxW);
+        wall.w = nw;
+        wall.x = CAD_CENTER_X - nw / 2;
+      }
+      if (drag.edge === "s" || drag.edge === "se") {
+        const nh = clampNum(Math.round((drag.origH + dy) / CAD_SNAP) * CAD_SNAP, CAD_BOUNDS.minH, CAD_BOUNDS.maxH);
+        wall.h = nh;
+      }
+      const deltaX = wall.x - prevX;
+      if (!cadState.customized) {
+        cadState.zones = buildDefaultCadZones(state.simSpace);
+      }
+      clampAllInsideWall(cadState.customized ? deltaX : 0);
+      updateSimulator(false);
+      return;
+    }
+
+    const maxRight = wall.x + wall.w - 4;
+    const maxBottom = wall.y + wall.h - 4;
 
     if (drag.mode === "move-zone") {
-      const nx = snapCad(drag.origX + dx, CAD_WALL.x + 4);
-      const ny = snapCad(drag.origY + dy, CAD_WALL.y + 4);
-      drag.item.x = clampNum(nx, CAD_WALL.x + 4, maxRight - drag.item.w);
-      drag.item.y = clampNum(ny, CAD_WALL.y + 4, maxBottom - drag.item.h);
+      const nx = snapCad(drag.origX + dx, wall.x + 4);
+      const ny = snapCad(drag.origY + dy, wall.y + 4);
+      drag.item.x = clampNum(nx, wall.x + 4, maxRight - drag.item.w);
+      drag.item.y = clampNum(ny, wall.y + 4, maxBottom - drag.item.h);
       cadState.customized = true;
     } else if (drag.mode === "resize") {
       const nw = Math.round((drag.origW + dx) / CAD_SNAP) * CAD_SNAP;
       const nh = Math.round((drag.origH + dy) / CAD_SNAP) * CAD_SNAP;
-      drag.item.w = clampNum(nw, 84, maxRight - drag.item.x);
-      drag.item.h = clampNum(nh, 60, maxBottom - drag.item.y);
+      drag.item.w = clampNum(nw, 72, maxRight - drag.item.x);
+      drag.item.h = clampNum(nh, 54, maxBottom - drag.item.y);
       cadState.customized = true;
     } else if (drag.mode === "move-stamp") {
-      const nx = snapCad(drag.origX + dx, CAD_WALL.x + 4);
-      const ny = snapCad(drag.origY + dy, CAD_WALL.y + 4);
-      drag.item.x = clampNum(nx, CAD_WALL.x + 4, maxRight - drag.item.w);
-      drag.item.y = clampNum(ny, CAD_WALL.y + 4, maxBottom - drag.item.h);
+      const nx = snapCad(drag.origX + dx, wall.x + 4);
+      const ny = snapCad(drag.origY + dy, wall.y + 4);
+      drag.item.x = clampNum(nx, wall.x + 4, maxRight - drag.item.w);
+      drag.item.y = clampNum(ny, wall.y + 4, maxBottom - drag.item.h);
     }
     updateSimulator(false);
   });
@@ -1515,6 +1691,23 @@ function initInteractiveCadStudio() {
   svg.addEventListener("pointerup", endPointer);
   svg.addEventListener("pointercancel", endPointer);
 
+  // Quick storefront shape presets (가로형 / 정사각형 / 세로형)
+  document.querySelectorAll("#cadShapeGroup [data-wall-shape]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = CAD_WALL_PRESETS[btn.dataset.wallShape];
+      if (!preset) return;
+      const prevX = cadState.wall.x;
+      cadState.wall = { ...preset };
+      const deltaX = cadState.wall.x - prevX;
+      if (!cadState.customized) {
+        cadState.zones = buildDefaultCadZones(state.simSpace);
+      }
+      clampAllInsideWall(cadState.customized ? deltaX : 0);
+      updateSimulator(false);
+      showToast(`매장 구조를 '${btn.textContent}'으로 변경했습니다. 하얀 외벽 손잡이로 더 세밀하게 조절할 수 있어요.`);
+    });
+  });
+
   // Keyboard nudge & delete support for accessibility
   svg.addEventListener("keydown", (e) => {
     if (!cadState.selected) return;
@@ -1524,12 +1717,13 @@ function initInteractiveCadStudio() {
       : cadState.stamps.find((s) => s.id === cadState.selected.id);
     if (!item) return;
 
-    const maxRight = CAD_WALL.x + CAD_WALL.w - 4;
-    const maxBottom = CAD_WALL.y + CAD_WALL.h - 4;
-    if (e.key === "ArrowLeft") { e.preventDefault(); item.x = clampNum(item.x - step, CAD_WALL.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
-    if (e.key === "ArrowRight") { e.preventDefault(); item.x = clampNum(item.x + step, CAD_WALL.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
-    if (e.key === "ArrowUp") { e.preventDefault(); item.y = clampNum(item.y - step, CAD_WALL.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
-    if (e.key === "ArrowDown") { e.preventDefault(); item.y = clampNum(item.y + step, CAD_WALL.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
+    const wall = cadState.wall;
+    const maxRight = wall.x + wall.w - 4;
+    const maxBottom = wall.y + wall.h - 4;
+    if (e.key === "ArrowLeft") { e.preventDefault(); item.x = clampNum(item.x - step, wall.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowRight") { e.preventDefault(); item.x = clampNum(item.x + step, wall.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowUp") { e.preventDefault(); item.y = clampNum(item.y - step, wall.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowDown") { e.preventDefault(); item.y = clampNum(item.y + step, wall.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
     if ((e.key === "Delete" || e.key === "Backspace") && cadState.selected.kind === "stamp") {
       e.preventDefault();
       cadState.stamps = cadState.stamps.filter((s) => s.id !== cadState.selected.id);
@@ -1547,6 +1741,7 @@ function initInteractiveCadStudio() {
       showToast("추가 블록은 최대 28개까지 배치할 수 있습니다.");
       return;
     }
+    const wall = cadState.wall;
     const label = customLabel || def.label;
     const offset = (cadState.stamps.length % 7) * 24;
     const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
@@ -1554,8 +1749,8 @@ function initInteractiveCadStudio() {
       id,
       type,
       label,
-      x: clampNum(CAD_WALL.x + 96 + offset, CAD_WALL.x + 8, CAD_WALL.x + CAD_WALL.w - def.w - 8),
-      y: clampNum(CAD_WALL.y + 72 + ((cadState.stamps.length % 4) * 24), CAD_WALL.y + 8, CAD_WALL.y + CAD_WALL.h - def.h - 16),
+      x: clampNum(wall.x + 64 + offset, wall.x + 8, Math.max(wall.x + 8, wall.x + wall.w - def.w - 8)),
+      y: clampNum(wall.y + 64 + ((cadState.stamps.length % 4) * 24), wall.y + 8, Math.max(wall.y + 8, wall.y + wall.h - def.h - 16)),
       w: def.w,
       h: def.h,
       rot: 0
@@ -1621,13 +1816,14 @@ function initInteractiveCadStudio() {
       return;
     }
     const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
-    const maxR = CAD_WALL.x + CAD_WALL.w - orig.w - 4;
-    const maxB = CAD_WALL.y + CAD_WALL.h - orig.h - 4;
+    const wall = cadState.wall;
+    const maxR = Math.max(wall.x + 4, wall.x + wall.w - orig.w - 4);
+    const maxB = Math.max(wall.y + 4, wall.y + wall.h - orig.h - 10);
     cadState.stamps.push({
       ...orig,
       id,
-      x: clampNum(orig.x + 24, CAD_WALL.x + 4, maxR),
-      y: clampNum(orig.y + 12, CAD_WALL.y + 4, maxB)
+      x: clampNum(orig.x + 24, wall.x + 4, maxR),
+      y: clampNum(orig.y + 12, wall.y + 4, maxB)
     });
     cadState.selected = { kind: "stamp", id };
     updateSimulator(false);
@@ -1651,11 +1847,12 @@ function initInteractiveCadStudio() {
   });
 
   document.getElementById("cadResetLayoutBtn")?.addEventListener("click", () => {
+    cadState.wall = { ...CAD_WALL_PRESETS.wide };
     cadState.stamps = [];
     cadState.customized = false;
     cadState.selected = null;
     updateSimulator(true);
-    showToast("권장 자동 배치로 깔끔하게 초기화했습니다.");
+    showToast("기본 가로형 도면 및 권장 자동 배치로 초기화했습니다.");
   });
 
   // High-Res 2x PNG Blueprint Exporter
@@ -1668,26 +1865,28 @@ function initInteractiveCadStudio() {
     const clone = svg.cloneNode(true);
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.querySelector(".cad-scanline")?.remove();
+    clone.querySelector("#cadWallHandlesLayer")?.remove();
     const svgStr = new XMLSerializer().serializeToString(clone);
     const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = 1200;
-      canvas.height = 760;
+      canvas.width = 1520;
+      canvas.height = 1004;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#0D0F12";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      const shapeMeta = getWallShapeMeta();
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = '800 28px "Malgun Gothic", sans-serif';
-      ctx.fillText(`피트니스허브(FITNESS HUB) · ${area}평 ${prof.name} 맞춤 공간 배치도`, 48, 54);
+      ctx.font = '800 32px "Malgun Gothic", sans-serif';
+      ctx.fillText(`피트니스허브(FITNESS HUB) · ${area}평 ${prof.name} 맞춤 공간 배치도 (${shapeMeta.label})`, 52, 54);
       ctx.fillStyle = "#A9B2C2";
-      ctx.font = '600 18px "Malgun Gothic", sans-serif';
-      ctx.fillText(`참고 예상 견적: 약 ${fmtMan(estBudgetMan)}  |  https://fitness-hub-mu-ashen.vercel.app/`, 48, 86);
+      ctx.font = '600 20px "Malgun Gothic", sans-serif';
+      ctx.fillText(`참고 예상 견적: 약 ${fmtMan(estBudgetMan)}  |  https://fitness-hub-mu-ashen.vercel.app/`, 52, 88);
 
-      ctx.drawImage(img, 0, 96, 1200, 680);
+      ctx.drawImage(img, 0, 104, 1520, 900);
       URL.revokeObjectURL(url);
 
       const link = document.createElement("a");
@@ -3341,7 +3540,12 @@ function init() {
       home: { spaceType: "개인 홈짐", cats: ["new", "freeweight", "flooring"] }
     };
     const mapped = spaceMap[state.simSpace] || spaceMap.gym;
-    const totalWall = CAD_WALL.w * CAD_WALL.h;
+    const wall = cadState.wall;
+    const totalWall = wall.w * wall.h;
+    const shapeMeta = getWallShapeMeta(wall);
+    const sqm = Math.round(area * 3.3058);
+    const widthM = Number(Math.sqrt(sqm * shapeMeta.aspect).toFixed(1));
+    const depthM = Number((sqm / widthM).toFixed(1));
     const zoneLines = cadState.zones
       .map((z) => {
         const share = (z.w * z.h) / totalWall;
@@ -3358,7 +3562,7 @@ function init() {
       budget: mapBudgetToTier(estBudgetMan),
       area: `${area}평`,
       detail:
-        `[도면 스튜디오 맞춤 배치 연동] ${area}평 ${prof.name} (예상 ${fmtMan(estBudgetMan)})\n` +
+        `[도면 스튜디오 맞춤 배치 연동] ${area}평 ${prof.name} · ${shapeMeta.label}(가로 ${widthM}m × 세로 ${depthM}m / 예상 ${fmtMan(estBudgetMan)})\n` +
         `- 구역 배분: ${zoneLines}` +
         (stampSummary ? `\n- 추가 배치 블록: ${stampSummary}` : "")
     });

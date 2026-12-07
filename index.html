@@ -517,6 +517,11 @@
                   </div>
                 </div>
                 <div class="cad-head-actions">
+                  <div class="cad-shape-group" id="cadShapeGroup" role="group" aria-label="매장 바닥 형태 빠른 선택">
+                    <button type="button" class="cad-shape-btn is-active" data-wall-shape="wide">가로형</button>
+                    <button type="button" class="cad-shape-btn" data-wall-shape="square">정사각형</button>
+                    <button type="button" class="cad-shape-btn" data-wall-shape="tall">세로형</button>
+                  </div>
                   <button type="button" class="cad-tool-btn" id="cadResetLayoutBtn" title="처음 권장 배치로 되돌리기">초기화</button>
                   <button type="button" class="cad-tool-btn is-accent" id="cadExportPngBtn" title="내 배치도를 PNG 이미지로 저장">도면 PNG 저장</button>
                 </div>
@@ -541,7 +546,7 @@
               </div>
 
               <div class="cad-svg-wrap" id="cadSvgWrap">
-                <svg class="cad-svg" id="cadFloorSvg" viewBox="0 0 600 340" role="application" aria-label="직접 이동하고 크기를 조절하는 매장 공간 배치 도면" tabindex="0">
+                <svg class="cad-svg" id="cadFloorSvg" viewBox="0 0 760 450" role="application" aria-label="매장 외벽 크기와 내부 구역을 직접 드래그해 배치하는 도면" tabindex="0">
                   <defs>
                     <pattern id="cadGrid" width="24" height="24" patternUnits="userSpaceOnUse">
                       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(240,242,245,0.08)" stroke-width="1"/>
@@ -550,21 +555,18 @@
                       <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(240,242,245,0.03)" stroke-width="0.7"/>
                     </pattern>
                   </defs>
-                  <rect x="0" y="0" width="600" height="340" fill="#12151B"/>
-                  <rect x="28" y="28" width="544" height="264" fill="url(#cadSubGrid)"/>
-                  <rect x="28" y="28" width="544" height="264" fill="url(#cadGrid)"/>
-                  <rect x="28" y="28" width="544" height="264" fill="none" stroke="rgba(240,242,245,0.52)" stroke-width="2"/>
-                  <line class="cad-scanline" x1="30" y1="32" x2="30" y2="288" stroke="rgba(255,122,77,0.45)" stroke-width="1.8"/>
+                  <rect x="0" y="0" width="760" height="450" fill="#12151B"/>
+                  <rect x="0" y="0" width="760" height="450" fill="url(#cadSubGrid)"/>
+                  <rect x="0" y="0" width="760" height="450" fill="url(#cadGrid)"/>
+                  <g id="cadWallLayer"></g>
                   <g id="cadZonesLayer"></g>
                   <g id="cadStampsLayer"></g>
-                  <line x1="28" y1="312" x2="572" y2="312" stroke="rgba(240,242,245,0.36)" stroke-width="1"/>
-                  <line x1="28" y1="307" x2="28" y2="317" stroke="rgba(240,242,245,0.5)" stroke-width="1.2"/>
-                  <line x1="572" y1="307" x2="572" y2="317" stroke="rgba(240,242,245,0.5)" stroke-width="1.2"/>
-                  <text id="cadDimText" x="300" y="330" text-anchor="middle" fill="rgba(240,242,245,0.84)" font-size="11.5" font-family="IBM Plex Mono, monospace">WIDTH 15.2m × DEPTH 10.9m (EST. 165 m²)</text>
+                  <g id="cadWallHandlesLayer"></g>
+                  <text id="cadDimText" x="380" y="438" text-anchor="middle" fill="rgba(240,242,245,0.86)" font-size="12" font-family="IBM Plex Mono, monospace">WIDTH 15.2m × DEPTH 10.9m (EST. 165 m²)</text>
                 </svg>
               </div>
               <div class="cad-guide-hint">
-                <span>도형 가운데를 끌면 <strong>이동</strong> · 우측 하단 <strong>모서리(↘)</strong>를 당기면 <strong>크기 조절</strong> · 선택 후 방향키 미세 이동</span>
+                <span><strong>하얀 매장 외벽 손잡이(↔ · ↕ · ↘)</strong>를 끌어 정사각형·직사각형 조절 · 내부 도형 <strong>이동/크기 조절</strong> · 방향키 미세 이동</span>
               </div>
               <div class="sim-blueprint__breakdown" id="simBreakdown"></div>
             </div>
