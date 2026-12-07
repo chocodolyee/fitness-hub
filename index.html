@@ -457,8 +457,8 @@
         <div class="container">
           <div class="section-head">
             <div class="section-head__text">
-              <h2>매장 평수나 예산만 움직이면 기구 수량과 도면 비율이 바로 계산됩니다</h2>
-              <p>처음 창업하는 분도 10초 만에 규모를 잡을 수 있도록 평수 계산과 예산 역산 추천을 함께 제공합니다.</p>
+              <h2>매장 평수·예산을 움직이고, 도면 위 도형을 직접 끌어 배치해 보세요</h2>
+              <p>도형을 마우스나 손가락으로 옮기고 모서리를 당겨 크기를 조절하면 구역별 평수·기구 수량·예상 견적이 바로 계산됩니다.</p>
             </div>
             <div class="segmented" id="simModeSegmented" data-active="area" role="tablist" aria-label="계산기 방식 선택">
               <span class="segmented__thumb" aria-hidden="true"></span>
@@ -501,41 +501,66 @@
               </div>
 
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <button type="button" class="btn btn--b2b" id="simApplyQuoteBtn">이 시뮬레이션 조건으로 1분 비교 견적 받기</button>
+                <button type="button" class="btn btn--b2b" id="simApplyQuoteBtn">내가 배치한 도면으로 1분 비교 견적 받기</button>
                 <p class="sim-note">* 참고 시뮬레이션 기준이며, 실제 금액은 기구 브랜드·현장 층수·인테리어 포함 여부에 따라 달라집니다.</p>
               </div>
             </div>
 
             <div class="sim-blueprint">
               <div class="sim-blueprint__head">
-                <span class="sim-blueprint__title" id="bpTitle">50평 헬스장 권장 동선 배치안 (시뮬레이션)</span>
-                <span class="sim-blueprint__scale" id="bpScale">SCALE 1:100 · 165 m²</span>
+                <div>
+                  <span class="sim-blueprint__title" id="bpTitle">50평 헬스장 자유 배치 도면 스튜디오</span>
+                  <div class="sim-blueprint__subrow">
+                    <span class="sim-blueprint__scale" id="bpScale">SCALE 1:100 · 165 m²</span>
+                    <span class="cad-status-pill" id="bpStatusPill">공간 활용률 94% · 자유 배치 가능</span>
+                  </div>
+                </div>
+                <div class="cad-head-actions">
+                  <button type="button" class="cad-tool-btn" id="cadResetLayoutBtn" title="처음 권장 배치로 되돌리기">초기화</button>
+                  <button type="button" class="cad-tool-btn is-accent" id="cadExportPngBtn" title="내 배치도를 PNG 이미지로 저장">도면 PNG 저장</button>
+                </div>
               </div>
-              <div class="cad-svg-wrap">
-                <svg class="cad-svg" id="cadFloorSvg" viewBox="0 0 600 320" role="img" aria-label="권장 공간 배치 도면 시뮬레이션">
+
+              <div class="cad-toolbar" aria-label="도면 기구 및 공간 블록 추가">
+                <div class="cad-toolbar__stamps">
+                  <span class="cad-toolbar__label">블록 추가:</span>
+                  <button type="button" class="cad-stamp-btn" data-add-stamp="rack">+ 파워랙</button>
+                  <button type="button" class="cad-stamp-btn" data-add-stamp="treadmill">+ 트레드밀</button>
+                  <button type="button" class="cad-stamp-btn" data-add-stamp="reformer">+ 리포머</button>
+                  <button type="button" class="cad-stamp-btn" data-add-stamp="desk">+ 인포·상담</button>
+                  <button type="button" class="cad-stamp-btn" data-add-stamp="door">+ 출입구</button>
+                </div>
+                <div class="cad-toolbar__edit" id="cadStampEditControls" hidden>
+                  <button type="button" class="cad-tool-btn" id="cadRotateStampBtn">90° 회전</button>
+                  <button type="button" class="cad-tool-btn is-danger" id="cadDelStampBtn">삭제</button>
+                </div>
+              </div>
+
+              <div class="cad-svg-wrap" id="cadSvgWrap">
+                <svg class="cad-svg" id="cadFloorSvg" viewBox="0 0 600 340" role="application" aria-label="직접 이동하고 크기를 조절하는 매장 공간 배치 도면" tabindex="0">
                   <defs>
                     <pattern id="cadGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-                      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(240,242,245,0.07)" stroke-width="1"/>
+                      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(240,242,245,0.08)" stroke-width="1"/>
+                    </pattern>
+                    <pattern id="cadSubGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(240,242,245,0.03)" stroke-width="0.7"/>
                     </pattern>
                   </defs>
-                  <rect x="0" y="0" width="600" height="320" fill="url(#cadGrid)"/>
-                  <rect x="28" y="28" width="544" height="252" fill="none" stroke="rgba(240,242,245,0.45)" stroke-width="1.5"/>
-                  <line class="cad-scanline" x1="30" y1="36" x2="30" y2="272" stroke="rgba(217,75,32,0.55)" stroke-width="2"/>
-                  <rect id="zone1Rect" class="cad-zone" x="36" y="36" width="180" height="236" rx="4" fill="rgba(217,75,32,0.18)" stroke="rgba(217,75,32,0.88)" stroke-width="1.4"/>
-                  <text id="zone1Label" x="48" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">프리웨이트존</text>
-                  <text id="zone1Meta" x="48" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">34% · 약 17평</text>
-                  <rect id="zone2Rect" class="cad-zone" x="224" y="36" width="200" height="148" rx="4" fill="rgba(240,242,245,0.08)" stroke="rgba(240,242,245,0.42)" stroke-width="1.2"/>
-                  <text id="zone2Label" x="236" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">웨이트 머신존</text>
-                  <text id="zone2Meta" x="236" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">36% · 약 18평</text>
-                  <rect id="zone3Rect" class="cad-zone" x="224" y="192" width="200" height="80" rx="4" fill="rgba(240,242,245,0.05)" stroke="rgba(240,242,245,0.34)" stroke-width="1.2"/>
-                  <text id="zone3Label" x="236" y="216" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">유산소존</text>
-                  <text id="zone3Meta" x="236" y="236" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">16% · 약 8평</text>
-                  <rect id="zone4Rect" class="cad-zone" x="432" y="36" width="132" height="236" rx="4" fill="rgba(13,122,88,0.16)" stroke="rgba(13,122,88,0.7)" stroke-width="1.2"/>
-                  <text id="zone4Label" x="444" y="60" fill="#F4F5F7" font-size="13" font-weight="700" font-family="Paperlogy, sans-serif">락카 · 인포</text>
-                  <text id="zone4Meta" x="444" y="80" fill="rgba(240,242,245,0.75)" font-size="11" font-family="IBM Plex Mono, monospace">14% · 약 7평</text>
-                  <line x1="28" y1="298" x2="572" y2="298" stroke="rgba(240,242,245,0.38)" stroke-width="1"/>
-                  <text id="cadDimText" x="300" y="313" text-anchor="middle" fill="rgba(240,242,245,0.8)" font-size="11" font-family="IBM Plex Mono, monospace">WIDTH 15.2m × DEPTH 10.9m (EST. 165 m²)</text>
+                  <rect x="0" y="0" width="600" height="340" fill="#12151B"/>
+                  <rect x="28" y="28" width="544" height="264" fill="url(#cadSubGrid)"/>
+                  <rect x="28" y="28" width="544" height="264" fill="url(#cadGrid)"/>
+                  <rect x="28" y="28" width="544" height="264" fill="none" stroke="rgba(240,242,245,0.52)" stroke-width="2"/>
+                  <line class="cad-scanline" x1="30" y1="32" x2="30" y2="288" stroke="rgba(255,122,77,0.45)" stroke-width="1.8"/>
+                  <g id="cadZonesLayer"></g>
+                  <g id="cadStampsLayer"></g>
+                  <line x1="28" y1="312" x2="572" y2="312" stroke="rgba(240,242,245,0.36)" stroke-width="1"/>
+                  <line x1="28" y1="307" x2="28" y2="317" stroke="rgba(240,242,245,0.5)" stroke-width="1.2"/>
+                  <line x1="572" y1="307" x2="572" y2="317" stroke="rgba(240,242,245,0.5)" stroke-width="1.2"/>
+                  <text id="cadDimText" x="300" y="330" text-anchor="middle" fill="rgba(240,242,245,0.84)" font-size="11.5" font-family="IBM Plex Mono, monospace">WIDTH 15.2m × DEPTH 10.9m (EST. 165 m²)</text>
                 </svg>
+              </div>
+              <div class="cad-guide-hint">
+                <span>도형 가운데를 끌면 <strong>이동</strong> · 우측 하단 <strong>모서리(↘)</strong>를 당기면 <strong>크기 조절</strong> · 선택 후 방향키 미세 이동</span>
               </div>
               <div class="sim-blueprint__breakdown" id="simBreakdown"></div>
             </div>

@@ -1058,26 +1058,211 @@ const SPACE_PROFILES = {
   }
 };
 
-function updateSimulator() {
+const CAD_WALL = { x: 28, y: 28, w: 544, h: 264 };
+const CAD_SNAP = 12;
+const CAD_ZONE_STYLES = [
+  { fill: "rgba(200, 64, 23, 0.22)", stroke: "#FF7A4D" },
+  { fill: "rgba(240, 242, 245, 0.09)", stroke: "rgba(240, 242, 245, 0.50)" },
+  { fill: "rgba(58, 123, 213, 0.18)", stroke: "#7CB3FF" },
+  { fill: "rgba(13, 122, 88, 0.22)", stroke: "#2AE39F" }
+];
+const CAD_STAMP_DEFS = {
+  rack: { label: "파워랙", w: 56, h: 46, costMan: 260 },
+  treadmill: { label: "트레드밀", w: 66, h: 36, costMan: 320 },
+  reformer: { label: "리포머", w: 68, h: 34, costMan: 230 },
+  desk: { label: "인포·상담", w: 66, h: 38, costMan: 120 },
+  door: { label: "출입구", w: 46, h: 46, costMan: 0 }
+};
+
+const cadState = {
+  zones: [],
+  stamps: [],
+  customized: false,
+  selected: null // { kind: 'zone'|'stamp', id }
+};
+
+const snapCad = (val, base = CAD_WALL.x) => base + Math.round((val - base) / CAD_SNAP) * CAD_SNAP;
+const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function buildDefaultCadZones(spaceKey) {
+  const prof = SPACE_PROFILES[spaceKey] || SPACE_PROFILES.gym;
+  const pad = 8;
+  const gap = 8;
+  const innerX = CAD_WALL.x + pad;
+  const innerY = CAD_WALL.y + pad;
+  const innerW = CAD_WALL.w - pad * 2;
+  const innerH = CAD_WALL.h - pad * 2;
+
+  const z1W = Math.max(108, Math.round((innerW * prof.zones[0].ratio) / CAD_SNAP) * CAD_SNAP);
+  const z4W = Math.max(96, Math.round((innerW * (prof.zones[3].ratio + 0.08)) / CAD_SNAP) * CAD_SNAP);
+  const midW = Math.max(108, innerW - z1W - z4W - gap * 2);
+  const midSplit = prof.zones[1].ratio / (prof.zones[1].ratio + prof.zones[2].ratio);
+  const z2H = Math.max(72, Math.round(((innerH - gap) * midSplit) / CAD_SNAP) * CAD_SNAP);
+  const z3H = Math.max(60, innerH - gap - z2H);
+
+  return [
+    { id: "z0", name: prof.zones[0].name, x: innerX, y: innerY, w: z1W, h: innerH, styleIdx: 0 },
+    { id: "z1", name: prof.zones[1].name, x: innerX + z1W + gap, y: innerY, w: midW, h: z2H, styleIdx: 1 },
+    { id: "z2", name: prof.zones[2].name, x: innerX + z1W + gap, y: innerY + z2H + gap, w: midW, h: z3H, styleIdx: 2 },
+    { id: "z3", name: prof.zones[3].name, x: innerX + z1W + gap + midW + gap, y: innerY, w: Math.min(z4W, CAD_WALL.x + CAD_WALL.w - pad - (innerX + z1W + gap + midW + gap)), h: innerH, styleIdx: 3 }
+  ];
+}
+
+function getCadOverlapIds() {
+  const overlapping = new Set();
+  for (let i = 0; i < cadState.zones.length; i++) {
+    for (let j = i + 1; j < cadState.zones.length; j++) {
+      const a = cadState.zones[i];
+      const b = cadState.zones[j];
+      const hit = a.x < b.x + b.w - 4 && a.x + a.w > b.x + 4 && a.y < b.y + b.h - 4 && a.y + a.h > b.y + 4;
+      if (hit) {
+        overlapping.add(a.id);
+        overlapping.add(b.id);
+      }
+    }
+  }
+  return overlapping;
+}
+
+function getStampSchematicSvg(type, w, h) {
+  if (type === "rack") {
+    return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" rx="2" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+      <line x1="2" y1="${h / 2}" x2="${w - 2}" y2="${h / 2}" stroke="#FF8A65" stroke-width="2"/>
+      <circle cx="8" cy="8" r="2.2" fill="#fff"/><circle cx="${w - 8}" cy="8" r="2.2" fill="#fff"/>
+      <circle cx="8" cy="${h - 8}" r="2.2" fill="#fff"/><circle cx="${w - 8}" cy="${h - 8}" r="2.2" fill="#fff"/>`;
+  }
+  if (type === "treadmill") {
+    return `<rect x="6" y="6" width="${w - 20}" height="${h - 12}" rx="2" fill="rgba(124,179,255,0.22)" stroke="#7CB3FF" stroke-width="1.1"/>
+      <rect x="${w - 13}" y="5" width="7" height="${h - 10}" rx="2" fill="#7CB3FF"/>`;
+  }
+  if (type === "reformer") {
+    return `<line x1="6" y1="9" x2="${w - 6}" y2="9" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+      <line x1="6" y1="${h - 9}" x2="${w - 6}" y2="${h - 9}" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+      <rect x="14" y="6" width="24" height="${h - 12}" rx="2" fill="rgba(255,138,101,0.34)" stroke="#FF8A65" stroke-width="1.2"/>`;
+  }
+  if (type === "desk") {
+    return `<rect x="6" y="8" width="${w - 12}" height="12" rx="3" fill="rgba(42,227,159,0.28)" stroke="#2AE39F" stroke-width="1.2"/>
+      <circle cx="${w / 2 - 10}" cy="${h - 8}" r="3.5" fill="none" stroke="#2AE39F" stroke-width="1.2"/>
+      <circle cx="${w / 2 + 10}" cy="${h - 8}" r="3.5" fill="none" stroke="#2AE39F" stroke-width="1.2"/>`;
+  }
+  // door swing arc
+  return `<line x1="6" y1="${h - 6}" x2="6" y2="8" stroke="#2AE39F" stroke-width="2.2"/>
+    <path d="M 6 8 A ${w - 12} ${h - 14} 0 0 1 ${w - 6} ${h - 6}" fill="rgba(42,227,159,0.14)" stroke="#2AE39F" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+}
+
+function renderCadCanvas(area, widthM, depthM) {
+  const zonesLayer = document.getElementById("cadZonesLayer");
+  const stampsLayer = document.getElementById("cadStampsLayer");
+  const statusPill = document.getElementById("bpStatusPill");
+  const editControls = document.getElementById("cadStampEditControls");
+  if (!zonesLayer || !stampsLayer) return;
+
+  const totalWallArea = CAD_WALL.w * CAD_WALL.h;
+  const overlapIds = getCadOverlapIds();
+  let usedArea = 0;
+
+  zonesLayer.innerHTML = cadState.zones.map((z) => {
+    const st = CAD_ZONE_STYLES[z.styleIdx % CAD_ZONE_STYLES.length];
+    const areaShare = (z.w * z.h) / totalWallArea;
+    usedArea += z.w * z.h;
+    const pct = Math.max(1, Math.round(areaShare * 100));
+    const py = Math.max(1, Math.round(area * areaShare));
+    const zmW = ((z.w / CAD_WALL.w) * widthM).toFixed(1);
+    const zmD = ((z.h / CAD_WALL.h) * depthM).toFixed(1);
+    const isSel = cadState.selected?.kind === "zone" && cadState.selected.id === z.id;
+    const isOv = overlapIds.has(z.id);
+    const showDims = z.h >= 78 && z.w >= 96;
+
+    return `
+      <g class="cad-zone-group${isSel ? " is-selected" : ""}${isOv ? " is-overlap" : ""}" data-cad-zone="${z.id}">
+        <rect class="cad-zone-rect" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="5" fill="${st.fill}" stroke="${st.stroke}" stroke-width="1.5"/>
+        <text x="${z.x + 11}" y="${z.y + 23}" fill="#F7F8FA" font-size="13" font-weight="800" font-family="Paperlogy, sans-serif" pointer-events="none">${esc(z.name)}</text>
+        <text x="${z.x + 11}" y="${z.y + 41}" fill="rgba(240,242,245,0.82)" font-size="11" font-family="IBM Plex Mono, monospace" pointer-events="none">${pct}% · 약 ${py}평</text>
+        ${showDims ? `<text x="${z.x + 11}" y="${z.y + 57}" fill="rgba(240,242,245,0.58)" font-size="10" font-family="IBM Plex Mono, monospace" pointer-events="none">${zmW}m × ${zmD}m</text>` : ""}
+        <g class="cad-resize-handle" data-cad-resize="${z.id}">
+          <rect x="${z.x + z.w - 20}" y="${z.y + z.h - 20}" width="20" height="20" fill="transparent"/>
+          <path class="cad-resize-grip" d="M ${z.x + z.w - 13} ${z.y + z.h - 4} L ${z.x + z.w - 4} ${z.y + z.h - 13} L ${z.x + z.w - 4} ${z.y + z.h - 4} Z" fill="rgba(255,255,255,0.72)"/>
+        </g>
+      </g>
+    `;
+  }).join("");
+
+  stampsLayer.innerHTML = cadState.stamps.map((s) => {
+    const isSel = cadState.selected?.kind === "stamp" && cadState.selected.id === s.id;
+    const cx = s.x + s.w / 2;
+    const cy = s.y + s.h / 2;
+    const tf = s.rot ? `transform="rotate(${s.rot} ${cx} ${cy})"` : "";
+    return `
+      <g class="cad-stamp-group${isSel ? " is-selected" : ""}" data-cad-stamp="${s.id}" ${tf}>
+        <g transform="translate(${s.x}, ${s.y})">
+          <rect class="cad-stamp-box" x="0" y="0" width="${s.w}" height="${s.h}" rx="5" fill="rgba(13,15,18,0.84)" stroke="rgba(255,255,255,0.58)" stroke-width="1.3"/>
+          ${getStampSchematicSvg(s.type, s.w, s.h)}
+          <text x="${s.w / 2}" y="${s.h + 12}" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="Pretendard Variable, sans-serif" pointer-events="none">${esc(s.label)}</text>
+        </g>
+      </g>
+    `;
+  }).join("");
+
+  const utilPct = Math.min(100, Math.round((usedArea / totalWallArea) * 100));
+  if (statusPill) {
+    if (overlapIds.size > 0) {
+      statusPill.classList.add("is-warn");
+      statusPill.textContent = "일부 구역이 겹쳤어요 — 살짝 옮겨보세요";
+    } else {
+      statusPill.classList.remove("is-warn");
+      statusPill.textContent = `공간 활용률 ${utilPct}%${cadState.stamps.length ? ` · 추가 블록 ${cadState.stamps.length}개` : " · 도형 직접 이동 가능"}`;
+    }
+  }
+  if (editControls) {
+    editControls.hidden = cadState.selected?.kind !== "stamp";
+  }
+}
+
+function getCurrentSimNumbers() {
   const prof = SPACE_PROFILES[state.simSpace];
   let area = state.simArea;
-  let estBudgetMan = 0;
+  let baseBudgetMan = 0;
 
   if (state.simMode === "area") {
-    estBudgetMan = Math.round((area * prof.costPerPy) / 10) * 10;
+    baseBudgetMan = Math.round((area * prof.costPerPy) / 10) * 10;
   } else {
-    estBudgetMan = state.simBudget;
-    area = Math.max(8, Math.min(180, Math.round(estBudgetMan / prof.costPerPy)));
+    baseBudgetMan = state.simBudget;
+    area = Math.max(8, Math.min(180, Math.round(baseBudgetMan / prof.costPerPy)));
   }
 
+  // Adjust budget dynamically based on custom equipment stamps & training zone share
+  const stampBonus = cadState.stamps.reduce((sum, s) => sum + (CAD_STAMP_DEFS[s.type]?.costMan || 0), 0);
+  let zoneFactor = 1;
+  if (cadState.customized && cadState.zones.length === 4) {
+    const wallArea = CAD_WALL.w * CAD_WALL.h;
+    const eqShare = ((cadState.zones[0].w * cadState.zones[0].h) + (cadState.zones[1].w * cadState.zones[1].h) + (cadState.zones[2].w * cadState.zones[2].h)) / wallArea;
+    zoneFactor = clampNum(0.82 + eqShare * 0.25, 0.85, 1.12);
+  }
+  const estBudgetMan = Math.round((baseBudgetMan * zoneFactor + stampBonus) / 10) * 10;
+  return { prof, area, estBudgetMan };
+}
+
+function updateSimulator(resetLayout = false) {
+  if (resetLayout || !cadState.zones.length) {
+    cadState.zones = buildDefaultCadZones(state.simSpace);
+    if (resetLayout) {
+      cadState.customized = false;
+      cadState.selected = null;
+    }
+  } else if (!cadState.customized) {
+    cadState.zones = buildDefaultCadZones(state.simSpace);
+  }
+
+  const { prof, area, estBudgetMan } = getCurrentSimNumbers();
   const sqm = Math.round(area * 3.3058);
   const leaseMan = Math.max(12, Math.round((estBudgetMan * 1.16) / 48));
+  const extraStamps = cadState.stamps.filter((s) => s.type !== "door" && s.type !== "desk").length;
   const machines =
     state.simSpace === "pilates"
-      ? `리포머 ${Math.max(3, Math.round(area / 4.2))}대 + 1:1 풀세트`
+      ? `리포머 ${Math.max(3, Math.round(area / 4.2)) + extraStamps}대 + 1:1 풀세트`
       : state.simSpace === "home"
-        ? `랙 1대 + 덤벨·원판 세트`
-        : `${Math.max(4, Math.round(area * 0.36))}대 + 프리웨이트`;
+        ? `랙 ${1 + cadState.stamps.filter((s) => s.type === "rack").length}대 + 덤벨·원판 세트`
+        : `${Math.max(4, Math.round(area * 0.36)) + extraStamps}대 + 프리웨이트`;
 
   // Update readout texts with smooth value counting
   document.getElementById("simAreaVal").textContent = `${area}평`;
@@ -1098,84 +1283,249 @@ function updateSimulator() {
   }
   document.getElementById("simEstMachines").textContent = machines;
 
-  document.getElementById("bpTitle").textContent = `${area}평 ${prof.name} 권장 동선 배치안 (시뮬레이션)`;
+  document.getElementById("bpTitle").textContent = `${area}평 ${prof.name} ${cadState.customized || cadState.stamps.length ? "내 맞춤 배치 도면" : "자유 배치 도면 스튜디오"}`;
   document.getElementById("bpScale").textContent = `SCALE 1:100 · ${sqm} m²`;
 
-  // Morph CAD Floorplan SVG Zones smoothly
-  const innerW = 528; // x: 36..564
-  const gap = 8;
-  const z1W = Math.round(innerW * prof.zones[0].ratio);
-  const z4W = Math.max(96, Math.round(innerW * (prof.zones[3].ratio + 0.08)));
-  const midW = innerW - z1W - z4W - gap * 2;
-  const midSplit = prof.zones[1].ratio / (prof.zones[1].ratio + prof.zones[2].ratio);
-  const z2H = Math.round((236 - gap) * midSplit);
-  const z3H = 236 - gap - z2H;
-
-  const setRect = (id, x, y, w, h) => {
-    const r = document.getElementById(id);
-    if (!r) return;
-    r.setAttribute("x", x);
-    r.setAttribute("y", y);
-    r.setAttribute("width", Math.max(40, w));
-    r.setAttribute("height", Math.max(40, h));
-  };
-  const setText = (id, x, y, txt) => {
-    const t = document.getElementById(id);
-    if (!t) return;
-    t.setAttribute("x", x);
-    t.setAttribute("y", y);
-    t.textContent = txt;
-  };
-
-  setRect("zone1Rect", 36, 36, z1W, 236);
-  setText("zone1Label", 48, 60, prof.zones[0].name);
-  setText("zone1Meta", 48, 80, `${Math.round(prof.zones[0].ratio * 100)}% · 약 ${Math.max(2, Math.round(area * prof.zones[0].ratio))}평`);
-
-  const midX = 36 + z1W + gap;
-  setRect("zone2Rect", midX, 36, midW, z2H);
-  setText("zone2Label", midX + 12, 60, prof.zones[1].name);
-  setText("zone2Meta", midX + 12, 80, `${Math.round(prof.zones[1].ratio * 100)}% · 약 ${Math.max(2, Math.round(area * prof.zones[1].ratio))}평`);
-
-  const z3Y = 36 + z2H + gap;
-  setRect("zone3Rect", midX, z3Y, midW, z3H);
-  setText("zone3Label", midX + 12, z3Y + 24, prof.zones[2].name);
-  setText("zone3Meta", midX + 12, z3Y + 44, `${Math.round(prof.zones[2].ratio * 100)}% · 약 ${Math.max(1, Math.round(area * prof.zones[2].ratio))}평`);
-
-  const z4X = midX + midW + gap;
-  setRect("zone4Rect", z4X, 36, z4W, 236);
-  setText("zone4Label", z4X + 12, 60, prof.zones[3].name);
-  setText("zone4Meta", z4X + 12, 80, `${Math.round(prof.zones[3].ratio * 100)}% · 약 ${Math.max(1, Math.round(area * prof.zones[3].ratio))}평`);
-
-  const widthM = (Math.sqrt(sqm * 1.4)).toFixed(1);
-  const depthM = (sqm / Number(widthM)).toFixed(1);
+  const widthM = Number(Math.sqrt(sqm * 1.4).toFixed(1));
+  const depthM = Number((sqm / widthM).toFixed(1));
   document.getElementById("cadDimText").textContent = `WIDTH ${widthM}m × DEPTH ${depthM}m (EST. ${sqm} m²)`;
 
+  renderCadCanvas(area, widthM, depthM);
+
   const breakdownEl = document.getElementById("simBreakdown");
-  const breakdownItems =
-    state.simSpace === "pilates"
-      ? [
-          { n: "콤비 리포머", q: `${Math.max(3, Math.round(area / 4.2))}대` },
-          { n: "캐딜락·체어·바렐", q: `${Math.max(1, Math.round(area / 22))}세트` },
-          { n: "소도구 패키지", q: `${Math.max(6, Math.round(area / 2))}인분` },
-          { n: "거울·바닥 시공", q: `${area}평 기준` }
-        ]
-      : state.simSpace === "home"
-        ? [
-            { n: "파워랙 / 하프랙", q: "1대" },
-            { n: "바벨·범퍼플레이트", q: "100~150kg" },
-            { n: "우레탄 덤벨", q: "2~24kg 세트" },
-            { n: "25T 방진 고무매트", q: `${Math.max(12, area * 2)}장` }
-          ]
-        : [
-            { n: "파워랙 · 스미스", q: `${Math.max(1, Math.round(area / 20))}대` },
-            { n: "웨이트 머신", q: `${Math.max(4, Math.round(area * 0.22))}종` },
-            { n: "상업용 유산소", q: `${Math.max(2, Math.round(area * 0.12))}대` },
-            { n: "방진매트 · 락카", q: `${Math.max(12, Math.round(area * 0.7))}칸` }
-          ];
+  const totalWallArea = CAD_WALL.w * CAD_WALL.h;
+  const breakdownItems = cadState.zones.map((z) => {
+    const share = (z.w * z.h) / totalWallArea;
+    return {
+      n: z.name,
+      q: `약 ${Math.max(1, Math.round(area * share))}평 (${Math.max(1, Math.round(share * 100))}%)`
+    };
+  });
 
   breakdownEl.innerHTML = breakdownItems
-    .map((b) => `<div class="bp-item"><span class="bp-item__name">${b.n}</span><span class="bp-item__qty">${b.q}</span></div>`)
+    .map((b) => `<div class="bp-item"><span class="bp-item__name">${esc(b.n)}</span><span class="bp-item__qty">${esc(b.q)}</span></div>`)
     .join("");
+}
+
+function initInteractiveCadStudio() {
+  const svg = document.getElementById("cadFloorSvg");
+  if (!svg) return;
+
+  const clientToSvg = (e) => {
+    const ctm = svg.getScreenCTM();
+    if (ctm) {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      return pt.matrixTransform(ctm.inverse());
+    }
+    const r = svg.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * 600, y: ((e.clientY - r.top) / r.height) * 340 };
+  };
+
+  let drag = null;
+
+  svg.addEventListener("pointerdown", (e) => {
+    const resizeEl = e.target.closest("[data-cad-resize]");
+    const zoneEl = e.target.closest("[data-cad-zone]");
+    const stampEl = e.target.closest("[data-cad-stamp]");
+    const pt = clientToSvg(e);
+
+    if (resizeEl) {
+      const z = cadState.zones.find((item) => item.id === resizeEl.dataset.cadResize);
+      if (!z) return;
+      cadState.selected = { kind: "zone", id: z.id };
+      drag = { mode: "resize", item: z, startX: pt.x, startY: pt.y, origW: z.w, origH: z.h };
+      svg.setPointerCapture?.(e.pointerId);
+      updateSimulator(false);
+      return;
+    }
+
+    if (stampEl) {
+      const s = cadState.stamps.find((item) => item.id === stampEl.dataset.cadStamp);
+      if (!s) return;
+      cadState.selected = { kind: "stamp", id: s.id };
+      drag = { mode: "move-stamp", item: s, startX: pt.x, startY: pt.y, origX: s.x, origY: s.y };
+      svg.setPointerCapture?.(e.pointerId);
+      updateSimulator(false);
+      return;
+    }
+
+    if (zoneEl) {
+      const z = cadState.zones.find((item) => item.id === zoneEl.dataset.cadZone);
+      if (!z) return;
+      cadState.selected = { kind: "zone", id: z.id };
+      drag = { mode: "move-zone", item: z, startX: pt.x, startY: pt.y, origX: z.x, origY: z.y };
+      svg.setPointerCapture?.(e.pointerId);
+      updateSimulator(false);
+      return;
+    }
+
+    if (cadState.selected) {
+      cadState.selected = null;
+      updateSimulator(false);
+    }
+  });
+
+  svg.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const pt = clientToSvg(e);
+    const dx = pt.x - drag.startX;
+    const dy = pt.y - drag.startY;
+    const maxRight = CAD_WALL.x + CAD_WALL.w - 4;
+    const maxBottom = CAD_WALL.y + CAD_WALL.h - 4;
+
+    if (drag.mode === "move-zone") {
+      const nx = snapCad(drag.origX + dx, CAD_WALL.x + 4);
+      const ny = snapCad(drag.origY + dy, CAD_WALL.y + 4);
+      drag.item.x = clampNum(nx, CAD_WALL.x + 4, maxRight - drag.item.w);
+      drag.item.y = clampNum(ny, CAD_WALL.y + 4, maxBottom - drag.item.h);
+      cadState.customized = true;
+    } else if (drag.mode === "resize") {
+      const nw = Math.round((drag.origW + dx) / CAD_SNAP) * CAD_SNAP;
+      const nh = Math.round((drag.origH + dy) / CAD_SNAP) * CAD_SNAP;
+      drag.item.w = clampNum(nw, 84, maxRight - drag.item.x);
+      drag.item.h = clampNum(nh, 60, maxBottom - drag.item.y);
+      cadState.customized = true;
+    } else if (drag.mode === "move-stamp") {
+      const nx = snapCad(drag.origX + dx, CAD_WALL.x + 4);
+      const ny = snapCad(drag.origY + dy, CAD_WALL.y + 4);
+      drag.item.x = clampNum(nx, CAD_WALL.x + 4, maxRight - drag.item.w);
+      drag.item.y = clampNum(ny, CAD_WALL.y + 4, maxBottom - drag.item.h);
+    }
+    updateSimulator(false);
+  });
+
+  const endPointer = () => {
+    drag = null;
+  };
+  svg.addEventListener("pointerup", endPointer);
+  svg.addEventListener("pointercancel", endPointer);
+
+  // Keyboard nudge & delete support for accessibility
+  svg.addEventListener("keydown", (e) => {
+    if (!cadState.selected) return;
+    const step = e.shiftKey ? CAD_SNAP * 2 : CAD_SNAP;
+    const item = cadState.selected.kind === "zone"
+      ? cadState.zones.find((z) => z.id === cadState.selected.id)
+      : cadState.stamps.find((s) => s.id === cadState.selected.id);
+    if (!item) return;
+
+    const maxRight = CAD_WALL.x + CAD_WALL.w - 4;
+    const maxBottom = CAD_WALL.y + CAD_WALL.h - 4;
+    if (e.key === "ArrowLeft") { e.preventDefault(); item.x = clampNum(item.x - step, CAD_WALL.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowRight") { e.preventDefault(); item.x = clampNum(item.x + step, CAD_WALL.x + 4, maxRight - item.w); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowUp") { e.preventDefault(); item.y = clampNum(item.y - step, CAD_WALL.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
+    if (e.key === "ArrowDown") { e.preventDefault(); item.y = clampNum(item.y + step, CAD_WALL.y + 4, maxBottom - item.h); cadState.customized = true; updateSimulator(false); }
+    if ((e.key === "Delete" || e.key === "Backspace") && cadState.selected.kind === "stamp") {
+      e.preventDefault();
+      cadState.stamps = cadState.stamps.filter((s) => s.id !== cadState.selected.id);
+      cadState.selected = null;
+      updateSimulator(false);
+      showToast("선택한 블록을 삭제했습니다.");
+    }
+  });
+
+  // Add Equipment / Space Stamps
+  document.querySelectorAll("[data-add-stamp]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const type = btn.dataset.addStamp;
+      const def = CAD_STAMP_DEFS[type];
+      if (!def) return;
+      if (cadState.stamps.length >= 16) {
+        showToast("추가 블록은 최대 16개까지 배치할 수 있습니다.");
+        return;
+      }
+      const offset = (cadState.stamps.length % 6) * 24;
+      const id = `st-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+      cadState.stamps.push({
+        id,
+        type,
+        label: def.label,
+        x: clampNum(CAD_WALL.x + 120 + offset, CAD_WALL.x + 8, CAD_WALL.x + CAD_WALL.w - def.w - 8),
+        y: clampNum(CAD_WALL.y + 84 + ((cadState.stamps.length % 3) * 24), CAD_WALL.y + 8, CAD_WALL.y + CAD_WALL.h - def.h - 16),
+        w: def.w,
+        h: def.h,
+        rot: 0
+      });
+      cadState.selected = { kind: "stamp", id };
+      updateSimulator(false);
+      showToast(`'${def.label}' 블록이 추가되었습니다. 마우스로 원하는 자리에 옮겨보세요.`);
+    });
+  });
+
+  document.getElementById("cadRotateStampBtn")?.addEventListener("click", () => {
+    if (cadState.selected?.kind !== "stamp") return;
+    const s = cadState.stamps.find((x) => x.id === cadState.selected.id);
+    if (!s) return;
+    s.rot = (s.rot + 90) % 360;
+    updateSimulator(false);
+  });
+
+  document.getElementById("cadDelStampBtn")?.addEventListener("click", () => {
+    if (cadState.selected?.kind !== "stamp") return;
+    cadState.stamps = cadState.stamps.filter((x) => x.id !== cadState.selected.id);
+    cadState.selected = null;
+    updateSimulator(false);
+    showToast("선택한 블록을 삭제했습니다.");
+  });
+
+  document.getElementById("cadResetLayoutBtn")?.addEventListener("click", () => {
+    cadState.stamps = [];
+    cadState.customized = false;
+    cadState.selected = null;
+    updateSimulator(true);
+    showToast("권장 자동 배치로 깔끔하게 초기화했습니다.");
+  });
+
+  // High-Res 2x PNG Blueprint Exporter
+  document.getElementById("cadExportPngBtn")?.addEventListener("click", () => {
+    const { prof, area, estBudgetMan } = getCurrentSimNumbers();
+    const prevSel = cadState.selected;
+    cadState.selected = null;
+    updateSimulator(false);
+
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.querySelector(".cad-scanline")?.remove();
+    const svgStr = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 760;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0D0F12";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = '800 28px "Malgun Gothic", sans-serif';
+      ctx.fillText(`피트니스허브(FITNESS HUB) · ${area}평 ${prof.name} 맞춤 공간 배치도`, 48, 54);
+      ctx.fillStyle = "#A9B2C2";
+      ctx.font = '600 18px "Malgun Gothic", sans-serif';
+      ctx.fillText(`참고 예상 견적: 약 ${fmtMan(estBudgetMan)}  |  https://fitness-hub-mu-ashen.vercel.app/`, 48, 86);
+
+      ctx.drawImage(img, 0, 96, 1200, 680);
+      URL.revokeObjectURL(url);
+
+      const link = document.createElement("a");
+      link.download = `피트니스허브_${area}평_${prof.name}_배치도.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      cadState.selected = prevSel;
+      updateSimulator(false);
+      showToast("맞춤 도면 PNG 이미지가 저장되었습니다. 카톡으로 편하게 공유해 보세요!");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      cadState.selected = prevSel;
+      updateSimulator(false);
+      showToast("도면 저장 중 일시 오류가 발생했습니다. 다시 시도해 주세요.");
+    };
+    img.src = url;
+  });
 }
 
 function mapBudgetToTier(man) {
@@ -2571,7 +2921,8 @@ function init() {
   initBillingToggle();
   renderCategories();
   renderOfficialStrip();
-  updateSimulator();
+  initInteractiveCadStudio();
+  updateSimulator(true);
   renderSampleQuotes();
   renderPartners();
   renderCatalogCategoryPills();
@@ -2730,7 +3081,7 @@ function init() {
     btn.addEventListener("click", () => {
       state.simSpace = btn.dataset.space;
       document.querySelectorAll("#simSpaceTypes [data-space]").forEach((b) => b.classList.toggle("is-active", b === btn));
-      updateSimulator();
+      updateSimulator(true);
     });
   });
 
@@ -2744,9 +3095,7 @@ function init() {
   });
 
   document.getElementById("simApplyQuoteBtn")?.addEventListener("click", () => {
-    const prof = SPACE_PROFILES[state.simSpace];
-    const estMan = state.simMode === "area" ? state.simArea * prof.costPerPy : state.simBudget;
-    const area = state.simMode === "area" ? state.simArea : Math.round(state.simBudget / prof.costPerPy);
+    const { prof, area, estBudgetMan } = getCurrentSimNumbers();
     const spaceMap = {
       gym: { spaceType: "상업용 헬스장", cats: ["new", "freeweight", "flooring"] },
       pt: { spaceType: "PT샵 · 개인 스튜디오", cats: ["new", "freeweight", "flooring"] },
@@ -2754,12 +3103,26 @@ function init() {
       home: { spaceType: "개인 홈짐", cats: ["new", "freeweight", "flooring"] }
     };
     const mapped = spaceMap[state.simSpace] || spaceMap.gym;
+    const totalWall = CAD_WALL.w * CAD_WALL.h;
+    const zoneLines = cadState.zones
+      .map((z) => {
+        const share = (z.w * z.h) / totalWall;
+        return `${z.name} 약 ${Math.max(1, Math.round(area * share))}평(${Math.max(1, Math.round(share * 100))}%)`;
+      })
+      .join(", ");
+    const stampCounts = {};
+    cadState.stamps.forEach((s) => { stampCounts[s.label] = (stampCounts[s.label] || 0) + 1; });
+    const stampSummary = Object.entries(stampCounts).map(([k, v]) => `${k} ${v}개`).join(", ");
+
     openQuoteWizard({
       spaceType: mapped.spaceType,
       presetCategories: mapped.cats,
-      budget: mapBudgetToTier(estMan),
+      budget: mapBudgetToTier(estBudgetMan),
       area: `${area}평`,
-      detail: `[평수·예산 시뮬레이터 연동] ${area}평 ${prof.name} 기준 비교 견적 요청 (예상 ${fmtMan(estMan)})`
+      detail:
+        `[도면 스튜디오 맞춤 배치 연동] ${area}평 ${prof.name} (예상 ${fmtMan(estBudgetMan)})\n` +
+        `- 구역 배분: ${zoneLines}` +
+        (stampSummary ? `\n- 추가 배치 블록: ${stampSummary}` : "")
     });
   });
 

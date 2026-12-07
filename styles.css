@@ -1597,12 +1597,109 @@ html.js-motion-ready [data-stagger].is-revealed > *:nth-child(n+5) { transition-
   justify-content: space-between;
   gap: 20px;
 }
-.sim-blueprint__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 14px; }
-.sim-blueprint__title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; }
-.sim-blueprint__scale { font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-obsidian-muted); }
-.cad-svg-wrap { width: 100%; aspect-ratio: 16 / 9.2; background: #14171D; border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-md); padding: 14px; }
-.cad-svg { width: 100%; height: 100%; display: block; }
-.cad-zone { transition: width 360ms var(--ease-out), x 360ms var(--ease-out), height 360ms var(--ease-out), y 360ms var(--ease-out); }
+.sim-blueprint__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 12px; }
+.sim-blueprint__title { font-family: var(--font-display); font-size: 1.12rem; font-weight: 800; display: block; }
+.sim-blueprint__subrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
+.sim-blueprint__scale { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-obsidian-muted); }
+.cad-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(13, 122, 88, 0.24);
+  border: 1px solid rgba(42, 227, 159, 0.4);
+  color: #79F0C3;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.cad-status-pill.is-warn {
+  background: rgba(201, 53, 43, 0.24);
+  border-color: rgba(255, 118, 110, 0.65);
+  color: #FFB0AA;
+}
+.cad-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cad-tool-btn {
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.cad-tool-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: #fff; }
+.cad-tool-btn.is-accent { background: var(--color-accent); border-color: var(--color-accent); }
+.cad-tool-btn.is-accent:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.cad-tool-btn.is-danger { background: rgba(201, 53, 43, 0.28); border-color: rgba(255, 118, 110, 0.6); color: #FFD0CC; }
+.cad-tool-btn.is-danger:hover { background: #C9352B; color: #fff; }
+
+.cad-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cad-toolbar__stamps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cad-toolbar__label { font-size: 0.78rem; font-weight: 700; color: var(--color-obsidian-muted); margin-right: 2px; }
+.cad-stamp-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #E8ECF4;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.cad-stamp-btn:hover { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.cad-toolbar__edit { display: flex; align-items: center; gap: 6px; }
+
+.cad-svg-wrap {
+  width: 100%;
+  aspect-ratio: 600 / 340;
+  background: #12151B;
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  overflow: hidden;
+}
+.cad-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+.cad-zone-group { cursor: grab; }
+.cad-zone-group:active { cursor: grabbing; }
+.cad-zone-rect { transition: fill 160ms ease, stroke 160ms ease; }
+.cad-zone-group.is-selected .cad-zone-rect { stroke: #FF8A65 !important; stroke-width: 2.4 !important; }
+.cad-zone-group.is-overlap .cad-zone-rect { stroke: #FF6B6B !important; stroke-dasharray: 6 4; fill: rgba(201, 53, 43, 0.24) !important; }
+.cad-resize-handle { cursor: nwse-resize; }
+.cad-resize-grip { transition: fill 140ms ease; }
+.cad-resize-handle:hover .cad-resize-grip,
+.cad-zone-group.is-selected .cad-resize-grip { fill: #FF8A65; }
+
+.cad-stamp-group { cursor: grab; }
+.cad-stamp-group:active { cursor: grabbing; }
+.cad-stamp-group.is-selected .cad-stamp-box { stroke: #FF8A65; stroke-width: 2; }
+
+.cad-guide-hint {
+  font-size: 0.8rem;
+  color: var(--color-obsidian-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cad-guide-hint strong { color: #fff; }
 .sim-blueprint__breakdown { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .bp-item { border-top: 1px solid rgba(255,255,255,0.14); padding-top: 10px; }
 .bp-item__name { font-size: 0.8125rem; color: var(--color-obsidian-muted); display: block; }
